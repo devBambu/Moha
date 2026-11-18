@@ -15,7 +15,7 @@ struct PlanView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State var isCalendarPresented: Bool = false
     @State private var store = PlanStore()
-    @State private var scrolledDate: Date?
+    @State private var scrolledDate: CalendarDay?
     
     var body: some View {
         VStack(spacing: 14) {
@@ -25,7 +25,7 @@ struct PlanView: View {
                         isCalendarPresented = true
                     } label: {
                         HStack(spacing: 4) {
-                            Text(PlanDateText.yearMonth(for: store.state.selectedDate, locale: locale))
+                            Text(PlanDateText.yearMonth(for: store.state.selectedDate, locale: locale, calendar: calendar))
                                 .font(.footnote)
                                 .fontWeight(.medium)
                             
@@ -62,7 +62,7 @@ struct PlanView: View {
                 }
                 
                 HStack {
-                    Text(PlanDateText.selectedDate(for: store.state.selectedDate, locale: locale))
+                    Text(PlanDateText.selectedDate(for: store.state.selectedDate, locale: locale, calendar: calendar))
                         .font(.title2)
                         .fontWeight(.bold)
                         .allowsHitTesting(false)
@@ -115,12 +115,12 @@ struct PlanView: View {
                             store.send(.selectDate(date))
                         } label: {
                             VStack(spacing: 4) {
-                                Text(PlanDateText.weekday(for: date, locale: locale))
+                                Text(PlanDateText.weekday(for: date, locale: locale, calendar: calendar))
                                     .font(.caption2)
                                     .fontWeight(.regular)
                                     .foregroundStyle(isSelected ? .white : .secondary)
                                 
-                                Text(date, format: .dateTime.locale(locale).day())
+                                Text(PlanDateText.day(for: date, locale: locale, calendar: calendar))
                                     .font(.footnote)
                                     .fontWeight(.medium)
                                     .foregroundStyle(isSelected ? .white : .primary)

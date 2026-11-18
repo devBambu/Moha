@@ -8,17 +8,17 @@ final class PlanStore {
 
     private var calendar: Calendar
 
-    var visibleDates: [Date] {
+    var visibleDates: [CalendarDay] {
         DateWindow.weekDates(around: state.windowAnchorDate, calendar: calendar)
     }
 
     var isSelectedDateToday: Bool {
-        calendar.isDate(state.selectedDate, inSameDayAs: state.today)
+        state.selectedDate == state.today
     }
 
     init(now: Date = .now, calendar: Calendar = .current) {
         self.calendar = calendar
-        let today = calendar.startOfDay(for: now)
+        let today = CalendarDay(now, calendar: calendar)
         state = PlanState(today: today, selectedDate: today, windowAnchorDate: today)
     }
 
@@ -29,21 +29,21 @@ final class PlanStore {
         case .selectToday:
             select(state.today)
         case let .appBecameActive(now, calendar):
+            // selectedDate·windowAnchorDate는 시간대와 무관한 날짜라 그대로 두고, 오늘만 새 시간대 기준으로 다시 계산
             self.calendar = calendar
-            state.today = calendar.startOfDay(for: now)
+            state.today = CalendarDay(now, calendar: calendar)
         }
     }
 }
 
 extension PlanStore {
-    private func select(_ date: Date) {
-        let selectedDate = calendar.startOfDay(for: date)
-        state.selectedDate = selectedDate
+    private func select(_ date: CalendarDay) {
+        state.selectedDate = date
 
-        guard !visibleDates.contains(where: { calendar.isDate($0, inSameDayAs: selectedDate) }) else {
+        guard !visibleDates.contains(date) else {
             return
         }
 
-        state.windowAnchorDate = selectedDate
+        state.windowAnchorDate = date
     }
 }

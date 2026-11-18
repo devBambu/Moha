@@ -3,12 +3,15 @@ import SwiftUI
 struct PlanCalendarPopover: View {
     @Environment(\.calendar) private var calendar
 
-    let selectedDate: Date
-    let onSelect: (Date) -> Void
+    let selectedDate: CalendarDay
+    let onSelect: (CalendarDay) -> Void
     let onSelectToday: () -> Void
 
     private var dateSelection: Binding<Set<DateComponents>> {
-        let selectedComponents = calendar.dateComponents([.era, .year, .month, .day], from: selectedDate)
+        let selectedComponents = calendar.dateComponents(
+            [.era, .year, .month, .day],
+            from: selectedDate.startDate(in: calendar)
+        )
 
         return Binding(
             get: { [selectedComponents] },
@@ -18,7 +21,7 @@ struct PlanCalendarPopover: View {
                         return false
                     }
 
-                    return !calendar.isDate(date, inSameDayAs: selectedDate)
+                    return CalendarDay(date, calendar: calendar) != selectedDate
                 }) else {
                     return
                 }
@@ -27,7 +30,7 @@ struct PlanCalendarPopover: View {
                     return
                 }
 
-                onSelect(date)
+                onSelect(CalendarDay(date, calendar: calendar))
             }
         )
     }

@@ -18,10 +18,8 @@ struct CalendarDay: Hashable, Comparable, Sendable {
     }
 
     func startDate(in calendar: Calendar) -> Date {
-        let gregorian = Self.gregorian(in: calendar.timeZone)
-        let date = gregorian.date(from: DateComponents(year: year, month: month, day: day))!
-        // 자정이 DST로 건너뛰어지는 시간대에서도 그 날의 첫 순간을 얻기 위해 startOfDay로 한 번 더 맞춤
-        return gregorian.startOfDay(for: date)
+        Self.gregorian(in: calendar.timeZone)
+            .date(from: DateComponents(year: year, month: month, day: day))!
     }
 
     static func < (lhs: CalendarDay, rhs: CalendarDay) -> Bool {

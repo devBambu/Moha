@@ -13,7 +13,7 @@ final class PlanStore {
     }
 
     var isSelectedDateToday: Bool {
-        state.selectedDate == state.today
+        isToday(state.selectedDate)
     }
 
     init(now: Date = .now, calendar: Calendar = .current) {
@@ -36,6 +36,7 @@ final class PlanStore {
     }
 }
 
+// Action
 extension PlanStore {
     private func select(_ date: CalendarDay) {
         state.selectedDate = date
@@ -45,5 +46,16 @@ extension PlanStore {
         }
 
         state.windowAnchorDate = date
+    }
+}
+
+// Logic
+extension PlanStore {
+    func isSelected(_ day: CalendarDay) -> Bool {
+        day == state.selectedDate
+    }
+    
+    func isToday(_ day: CalendarDay) -> Bool {
+        day == state.today
     }
 }

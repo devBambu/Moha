@@ -108,8 +108,8 @@ struct PlanView: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(store.visibleDates, id: \.self) { date in
-                        let isSelected = date == store.state.selectedDate
-                        let isToday = date == store.state.today
+                        let isSelected = store.isSelected(date)
+                        let isToday = store.isToday(date)
                         
                         Button {
                             store.send(.selectDate(date))

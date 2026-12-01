@@ -66,6 +66,7 @@ struct PlanView: View {
                         .font(.title2)
                         .fontWeight(.bold)
                         .allowsHitTesting(false)
+                        .accessibilityLabel(PlanDateText.accessibilityLabel(for: store.state.selectedDate, locale: locale, calendar: calendar))
                     
                     Spacer()
                     

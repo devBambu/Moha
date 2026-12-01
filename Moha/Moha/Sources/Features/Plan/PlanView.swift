@@ -13,7 +13,8 @@ struct PlanView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State var isCalendarPresented: Bool = false
+    
+    @State private var isCalendarPresented: Bool = false
     @State private var store = PlanStore()
     @State private var scrolledDate: CalendarDay?
     

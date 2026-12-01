@@ -12,7 +12,7 @@ struct PlanNavigationStack: View {
     
     var body: some View {
         NavigationStack(path: $router.path) {
-            PlanView(isCalendarPresented: false)
+            PlanView()
                 .navigationDestination(for: PlanRoute.self) { route in
                     destinationView(for: route)
                 }

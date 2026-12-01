@@ -28,10 +28,10 @@ final class PlanStore {
             select(date)
         case .selectToday:
             select(state.today)
-        case let .appBecameActive(now, calendar):
+        case let .appBecameActive(now, calendar),
+             let .dayChanged(now, calendar):
             // selectedDate·windowAnchorDate는 시간대와 무관한 날짜라 그대로 두고, 오늘만 새 시간대 기준으로 다시 계산
-            self.calendar = calendar
-            state.today = CalendarDay(now, calendar: calendar)
+            refreshToday(now: now, calendar: calendar)
         }
     }
 }
@@ -46,6 +46,11 @@ extension PlanStore {
         }
 
         state.windowAnchorDate = date
+    }
+    
+    private func refreshToday(now: Date, calendar: Calendar) {
+        self.calendar = calendar
+        state.today = CalendarDay(now, calendar: calendar)
     }
 }
 

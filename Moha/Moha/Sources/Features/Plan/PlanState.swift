@@ -1,0 +1,7 @@
+import Foundation
+
+struct PlanState {
+    var today: CalendarDay
+    var selectedDate: CalendarDay
+    var windowAnchorDate: CalendarDay
+}

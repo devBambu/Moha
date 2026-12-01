@@ -1,0 +1,66 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class PlanStore {
+    private(set) var state: PlanState
+
+    private var calendar: Calendar
+
+    var visibleDates: [CalendarDay] {
+        DateWindow.weekDates(around: state.windowAnchorDate, calendar: calendar)
+    }
+
+    var isSelectedDateToday: Bool {
+        isToday(state.selectedDate)
+    }
+
+    init(now: Date = .now, calendar: Calendar = .current) {
+        self.calendar = calendar
+        let today = CalendarDay(now, calendar: calendar)
+        state = PlanState(today: today, selectedDate: today, windowAnchorDate: today)
+    }
+
+    func send(_ action: PlanAction) {
+        switch action {
+        case let .selectDate(date):
+            select(date)
+        case .selectToday:
+            select(state.today)
+        case let .appBecameActive(now, calendar),
+             let .dayChanged(now, calendar):
+            // selectedDate·windowAnchorDate는 시간대와 무관한 날짜라 그대로 두고, 오늘만 새 시간대 기준으로 다시 계산
+            refreshToday(now: now, calendar: calendar)
+        }
+    }
+}
+
+// Action
+extension PlanStore {
+    private func select(_ date: CalendarDay) {
+        state.selectedDate = date
+
+        guard !visibleDates.contains(date) else {
+            return
+        }
+
+        state.windowAnchorDate = date
+    }
+    
+    private func refreshToday(now: Date, calendar: Calendar) {
+        self.calendar = calendar
+        state.today = CalendarDay(now, calendar: calendar)
+    }
+}
+
+// Logic
+extension PlanStore {
+    func isSelected(_ day: CalendarDay) -> Bool {
+        day == state.selectedDate
+    }
+    
+    func isToday(_ day: CalendarDay) -> Bool {
+        day == state.today
+    }
+}

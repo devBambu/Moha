@@ -5,7 +5,6 @@
 //  Created by 변예린 on 8/21/26.
 //
 
-import Combine
 import SwiftUI
 
 struct PlanView: View {
@@ -171,10 +170,13 @@ struct PlanView: View {
                     store.send(.appBecameActive(now: .now, calendar: calendar))
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
-                // 날짜가 바뀌면 시스템이 알림 게시 -> NotificationCenter가 알림 전달 (publisher가 메인큐에 배포) -> onReceive에서 구독하다가 이벤트 발생 시 처리 (메인큐에서)
-                if scenePhase == .active {
-                    store.send(.dayChanged(now: .now, calendar: calendar))
+            .task {
+                for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
+                    // 날짜가 바뀌면 시스템이 알림 게시 -> NotificationCenter가 알림 전달
+                    // View의 task는 메인 액터에서 돔. 화면이 사라지면 알아서 취소됨.
+                    if scenePhase == .active {
+                        store.send(.dayChanged(now: .now, calendar: calendar))
+                    }
                 }
             }
         }

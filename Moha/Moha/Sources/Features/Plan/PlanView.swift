@@ -25,7 +25,7 @@ struct PlanView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
-            Color(.systemGroupedBackground)
+            Color(.background)
                 .ignoresSafeArea()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in

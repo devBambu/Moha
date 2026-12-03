@@ -38,7 +38,7 @@ struct PlanFormSheet: View {
                         if let subject = selectedSubject {
                             Text(verbatim: subject.name)
                         } else {
-                            Text("PlanFormSheet.noSubject")
+                            Text("PlanFormSheet.subjectPlaceholder")
                                 .foregroundStyle(.secondary)
                         }
 

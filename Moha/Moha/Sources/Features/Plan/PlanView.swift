@@ -15,7 +15,7 @@ struct PlanView: View {
     
     @State private var isCalendarPresented: Bool = false
     @State private var store = PlanStore()
-    @State private var scrolledDate: CalendarDay?
+    @State private var scrolledDate: CalendarDay? // 날짜 스트립 스크롤의 가운데 날짜
     
     var body: some View {
         VStack(spacing: 14) {

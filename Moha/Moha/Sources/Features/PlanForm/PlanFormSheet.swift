@@ -29,7 +29,7 @@ struct PlanFormSheet: View {
                                 )
                             )
                             .padding(.horizontal, 12)
-                            .frame(minHeight: 48)
+                            .frame(minHeight: 52)
                             .background(Color(.secondarySystemBackground))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                             

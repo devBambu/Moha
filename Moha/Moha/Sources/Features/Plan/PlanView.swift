@@ -194,9 +194,13 @@ private extension PlanView {
         VStack(spacing: 8) {
             HStack {
                 Text(progressTitle)
+                    .font(.callout)
+                    .fontWeight(.medium)
                 Spacer()
                 Text("\(store.completedPlanCount) / \(store.totalPlanCount)")
                     .foregroundStyle(.blue)
+                    .font(.callout)
+                    .fontWeight(.medium)
             }
 
             ProgressView(
@@ -222,7 +226,7 @@ private extension PlanView {
                     Image(systemName: "plus")
                     Text("PlanView.addPlan")
                 }
-                .font(.subheadline)
+                .font(.body)
                 .fontWeight(.semibold)
                 .foregroundStyle(.blue)
                 .frame(minHeight: 44)

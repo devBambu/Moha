@@ -5,7 +5,6 @@ struct PlanFormSheet: View {
     @Environment(\.locale) private var locale
 
     @State private var store = PlanFormStore()
-    @State private var isSubjectPickerPresented = false
 
     let targetDate: CalendarDay
 
@@ -35,8 +34,30 @@ struct PlanFormSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
 
-                    Button {
-                        isSubjectPickerPresented = true
+                    Menu {
+                        Section("PlanFormSheet.subjectPickerTitle") {
+                            Button {
+                                store.send(.subjectSelected(nil))
+                            } label: {
+                                if store.state.subjectID == nil {
+                                    Label("PlanFormSheet.noSubject", systemImage: "checkmark")
+                                } else {
+                                    Text("PlanFormSheet.noSubject")
+                                }
+                            }
+
+                            ForEach(store.state.availableSubjects) { subject in
+                                Button {
+                                    store.send(.subjectSelected(subject.id))
+                                } label: {
+                                    if store.state.subjectID == subject.id {
+                                        Label(subject.name, systemImage: "checkmark")
+                                    } else {
+                                        Text(subject.name)
+                                    }
+                                }
+                            }
+                        }
                     } label: {
                         HStack {
                             Text("PlanFormSheet.subject")
@@ -52,7 +73,7 @@ struct PlanFormSheet: View {
                                     .foregroundStyle(.secondary)
                             }
 
-                            Image(systemName: "chevron.right")
+                            Image(systemName: "chevron.down")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -69,15 +90,6 @@ struct PlanFormSheet: View {
             }
             .scrollIndicators(.hidden)
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $isSubjectPickerPresented) {
-                PlanFormSubjectPicker(
-                    subjects: store.state.availableSubjects,
-                    selectedSubjectID: store.state.subjectID,
-                    onSelect: { subjectID in
-                        store.send(.subjectSelected(subjectID))
-                    }
-                )
-            }
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(.white)
@@ -92,60 +104,6 @@ struct PlanFormSheet: View {
         style.calendar = calendar
         style.timeZone = calendar.timeZone
         return targetDate.startDate(in: calendar).formatted(style.month(.abbreviated).day())
-    }
-}
-
-private struct PlanFormSubjectPicker: View {
-    @Environment(\.dismiss) private var dismiss
-
-    let subjects: [Subject]
-    let selectedSubjectID: Subject.ID?
-    let onSelect: (Subject.ID?) -> Void
-
-    var body: some View {
-        List {
-            selectionRow(title: "PlanFormSheet.noSubject", subjectID: nil)
-
-            ForEach(subjects) { subject in
-                Button {
-                    select(subject.id)
-                } label: {
-                    HStack {
-                        Text(subject.name)
-                        Spacer()
-                        if selectedSubjectID == subject.id {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.blue)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .navigationTitle("PlanFormSheet.subjectPickerTitle")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-    }
-
-    private func selectionRow(title: LocalizedStringKey, subjectID: Subject.ID?) -> some View {
-        Button {
-            select(subjectID)
-        } label: {
-            HStack {
-                Text(title)
-                Spacer()
-                if selectedSubjectID == subjectID {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.blue)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func select(_ subjectID: Subject.ID?) {
-        onSelect(subjectID)
-        dismiss()
     }
 }
 

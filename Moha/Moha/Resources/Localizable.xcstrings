@@ -157,22 +157,6 @@
         }
       }
     },
-    "PlanFormSheet.subject" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subject"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "과목"
-          }
-        }
-      }
-    },
     "PlanFormSheet.noSubject" : {
       "localizations" : {
         "en" : {

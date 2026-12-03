@@ -34,56 +34,55 @@ struct PlanFormSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
 
-                    Menu {
-                        Section("PlanFormSheet.subjectPickerTitle") {
-                            Button {
-                                store.send(.subjectSelected(nil))
-                            } label: {
-                                if store.state.subjectID == nil {
-                                    Label("PlanFormSheet.noSubject", systemImage: "checkmark")
-                                } else {
-                                    Text("PlanFormSheet.noSubject")
-                                }
-                            }
+                    HStack {
+                        if let subject = selectedSubject {
+                            Text(verbatim: subject.name)
+                        } else {
+                            Text("PlanFormSheet.noSubject")
+                                .foregroundStyle(.secondary)
+                        }
 
-                            ForEach(store.state.availableSubjects) { subject in
+                        Spacer()
+
+                        Menu {
+                            Section("PlanFormSheet.subjectPickerTitle") {
                                 Button {
-                                    store.send(.subjectSelected(subject.id))
+                                    store.send(.subjectSelected(nil))
                                 } label: {
-                                    if store.state.subjectID == subject.id {
-                                        Label(subject.name, systemImage: "checkmark")
+                                    if store.state.subjectID == nil {
+                                        Label("PlanFormSheet.noSubject", systemImage: "checkmark")
                                     } else {
-                                        Text(subject.name)
+                                        Text("PlanFormSheet.noSubject")
+                                    }
+                                }
+
+                                ForEach(store.state.availableSubjects) { subject in
+                                    Button {
+                                        store.send(.subjectSelected(subject.id))
+                                    } label: {
+                                        if store.state.subjectID == subject.id {
+                                            Label(subject.name, systemImage: "checkmark")
+                                        } else {
+                                            Text(subject.name)
+                                        }
                                     }
                                 }
                             }
-                        }
-                    } label: {
-                        HStack {
-                            Text("PlanFormSheet.subject")
-                                .fontWeight(.bold)
-
-                            Spacer()
-
-                            if let subject = selectedSubject {
-                                Text(verbatim: subject.name)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                Text("PlanFormSheet.noSubject")
-                                    .foregroundStyle(.secondary)
-                            }
-
+                        } label: {
                             Image(systemName: "chevron.down")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 52)
-                        .background(Color(.secondarySystemBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .contentShape(Rectangle())
+                        .accessibilityLabel(Text("PlanFormSheet.subjectPickerTitle"))
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    .padding(.leading, 12)
+                    .padding(.trailing, 4)
+                    .frame(minHeight: 52)
+                    .background(Color(.secondarySystemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 24)

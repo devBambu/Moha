@@ -162,6 +162,7 @@ private extension PlanView {
         .scrollIndicators(.hidden)
         .scrollPosition(id: $scrolledDate, anchor: .center)
         .scrollTargetBehavior(.viewAligned) // 손을 떼어 스크롤이 멈출 때, scrollTargetLayout에서 등록한 날짜 칸 경계에 맞춰 멈춤. 기본 정렬은 앞쪽 가장자리를 기준으로 함.
+        .frame(height: 66)
         .padding(.horizontal, 16)
         .onAppear {
             scrolledDate = store.state.selectedDate

@@ -18,9 +18,15 @@ struct PlanView: View {
     @State private var scrolledDate: CalendarDay? // 날짜 스트립 스크롤의 가운데 날짜
     
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             header
-            dateStrip
+            overviewCard
+            addPlanButton
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background {
+            Color(.systemGroupedBackground)
+                .ignoresSafeArea()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
@@ -169,6 +175,62 @@ private extension PlanView {
                 }
             }
         }
+    }
+
+    var overviewCard: some View {
+        VStack(spacing: 16) {
+            dateStrip
+            progressSummary
+                .padding(.horizontal, 16)
+        }
+        .padding(.bottom, 18)
+        .frame(maxWidth: .infinity)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 16)
+    }
+
+    var progressSummary: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(progressTitle)
+                Spacer()
+                Text("\(store.completedPlanCount) / \(store.totalPlanCount)")
+                    .foregroundStyle(.blue)
+            }
+
+            ProgressView(
+                value: Double(store.completedPlanCount),
+                total: Double(max(store.totalPlanCount, 1))
+            )
+            .tint(.blue)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(progressTitle))
+        .accessibilityValue(Text("PlanView.progressAccessibilityValue \(store.totalPlanCount) \(store.completedPlanCount)"))
+    }
+
+    var progressTitle: LocalizedStringKey {
+        store.isSelectedDateToday ? "PlanView.todayPlans" : "PlanView.dayPlans"
+    }
+
+    var addPlanButton: some View {
+        HStack {
+            Spacer()
+            Button {} label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "plus")
+                    Text("PlanView.addPlan")
+                }
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundStyle(.blue)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
     }
 
     func dateCell(for date: CalendarDay) -> some View {

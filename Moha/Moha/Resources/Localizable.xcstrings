@@ -29,6 +29,70 @@
         }
       }
     },
+    "PlanView.todayPlans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's Plans"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘의 계획"
+          }
+        }
+      }
+    },
+    "PlanView.dayPlans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plans"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이날의 계획"
+          }
+        }
+      }
+    },
+    "PlanView.addPlan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Plan"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 계획 추가"
+          }
+        }
+      }
+    },
+    "PlanView.progressAccessibilityValue %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld of %1$lld plans complete"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld개 중 %2$lld개 완료"
+          }
+        }
+      }
+    },
     "PlanView.todayMove" : {
       "localizations" : {
         "en" : {

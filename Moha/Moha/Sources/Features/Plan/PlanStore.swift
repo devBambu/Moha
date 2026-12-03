@@ -16,6 +16,14 @@ final class PlanStore {
         isToday(state.selectedDate)
     }
 
+    var completedPlanCount: Int {
+        0
+    }
+
+    var totalPlanCount: Int {
+        0
+    }
+
     init(now: Date = .now, calendar: Calendar = .current) {
         self.calendar = calendar
         let today = CalendarDay(now, calendar: calendar)

@@ -43,45 +43,27 @@ struct PlanFormSheet: View {
                                 
                                 Spacer()
                                 
-                                Menu {
-                                    Section("PlanFormSheet.subjectPickerTitle") {
-                                        Button {
-                                            store.send(.subjectSelected(nil))
-                                        } label: {
-                                            if store.state.subjectID == nil {
-                                                Label("PlanFormSheet.noSubject", systemImage: "checkmark")
-                                            } else {
-                                                Text("PlanFormSheet.noSubject")
-                                            }
-                                        }
-                                        
-                                        ForEach(store.state.availableSubjects) { subject in
-                                            Button {
-                                                store.send(.subjectSelected(subject.id))
-                                            } label: {
-                                                if store.state.subjectID == subject.id {
-                                                    Label(subject.name, systemImage: "checkmark")
-                                                } else {
-                                                    Text(subject.name)
-                                                }
-                                            }
-                                        }
-                                    }
-                                } label: {
-                                    Image(systemName: "chevron.down")
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                        .frame(minWidth: 44, minHeight: 44)
-                                        .contentShape(Rectangle())
-                                }
-                                .accessibilityLabel(Text("PlanFormSheet.subjectPickerTitle"))
-                                .buttonStyle(.plain)
+                                Image(systemName: "chevron.down")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .frame(minWidth: 44, minHeight: 44)
                             }
                             .padding(.leading, 12)
                             .padding(.trailing, 4)
                             .frame(minHeight: 52)
                             .background(Color(.secondarySystemBackground))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
+                            // 행은 보이기만 하고, 터치·메뉴·VoiceOver는 위에 덮은 버튼이 맡는다.
+                            .accessibilityHidden(true)
+                            .overlay {
+                                TrailingMenuButton(
+                                    menuTitle: String(localized: "PlanFormSheet.subjectPickerTitle"),
+                                    options: subjectMenuOptions,
+                                    accessibilityLabel: String(localized: "PlanFormSheet.subjectPickerTitle"),
+                                    accessibilityValue: selectedSubject?.name ?? String(localized: "PlanFormSheet.noSubject"),
+                                    onSelect: { store.send(.subjectSelected($0)) }
+                                )
+                            }
                         }
                     }
 
@@ -99,6 +81,22 @@ struct PlanFormSheet: View {
 
     private var selectedSubject: Subject? {
         store.state.availableSubjects.first { $0.id == store.state.subjectID }
+    }
+
+    private var subjectMenuOptions: [TrailingMenuButton.Option] {
+        let noSubject = TrailingMenuButton.Option(
+            id: nil,
+            title: String(localized: "PlanFormSheet.noSubject"),
+            isSelected: store.state.subjectID == nil
+        )
+        let subjects = store.state.availableSubjects.map { subject in
+            TrailingMenuButton.Option(
+                id: subject.id,
+                title: subject.name,
+                isSelected: store.state.subjectID == subject.id
+            )
+        }
+        return [noSubject] + subjects
     }
 
     private var formattedTargetDate: String {

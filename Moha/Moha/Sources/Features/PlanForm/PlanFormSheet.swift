@@ -40,9 +40,19 @@ struct PlanFormSheet: View {
                                     Text("PlanFormSheet.subjectPlaceholder")
                                         .foregroundStyle(.secondary)
                                 }
-                                
+
                                 Spacer()
-                                
+
+                                Image(systemName: "chevron.down")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.leading, 12)
+                            .padding(.trailing, 4)
+                            .frame(minHeight: 52)
+                            .background(Color(.secondarySystemBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .overlay {
                                 Menu {
                                     Section("PlanFormSheet.subjectPickerTitle") {
                                         Button {
@@ -54,7 +64,7 @@ struct PlanFormSheet: View {
                                                 Text("PlanFormSheet.noSubject")
                                             }
                                         }
-                                        
+
                                         ForEach(store.state.availableSubjects) { subject in
                                             Button {
                                                 store.send(.subjectSelected(subject.id))
@@ -68,20 +78,15 @@ struct PlanFormSheet: View {
                                         }
                                     }
                                 } label: {
-                                    Image(systemName: "chevron.down")
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                        .frame(minWidth: 44, minHeight: 44)
+                                    Color.clear
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                                         .contentShape(Rectangle())
                                 }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .contentShape(Rectangle())
                                 .accessibilityLabel(Text("PlanFormSheet.subjectPickerTitle"))
                                 .buttonStyle(.plain)
                             }
-                            .padding(.leading, 12)
-                            .padding(.trailing, 4)
-                            .frame(minHeight: 52)
-                            .background(Color(.secondarySystemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                     }
 

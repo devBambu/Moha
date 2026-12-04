@@ -53,39 +53,41 @@ struct PlanFormSheet: View {
                             .background(Color(.secondarySystemBackground))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                             .overlay {
-                                Menu {
-                                    Section("PlanFormSheet.subjectPickerTitle") {
-                                        Button {
-                                            store.send(.subjectSelected(nil))
-                                        } label: {
-                                            if store.state.subjectID == nil {
-                                                Label("PlanFormSheet.noSubject", systemImage: "checkmark")
-                                            } else {
-                                                Text("PlanFormSheet.noSubject")
-                                            }
-                                        }
-
-                                        ForEach(store.state.availableSubjects) { subject in
+                                GeometryReader { geometry in
+                                    Menu {
+                                        Section("PlanFormSheet.subjectPickerTitle") {
                                             Button {
-                                                store.send(.subjectSelected(subject.id))
+                                                store.send(.subjectSelected(nil))
                                             } label: {
-                                                if store.state.subjectID == subject.id {
-                                                    Label(subject.name, systemImage: "checkmark")
+                                                if store.state.subjectID == nil {
+                                                    Label("PlanFormSheet.noSubject", systemImage: "checkmark")
                                                 } else {
-                                                    Text(subject.name)
+                                                    Text("PlanFormSheet.noSubject")
+                                                }
+                                            }
+
+                                            ForEach(store.state.availableSubjects) { subject in
+                                                Button {
+                                                    store.send(.subjectSelected(subject.id))
+                                                } label: {
+                                                    if store.state.subjectID == subject.id {
+                                                        Label(subject.name, systemImage: "checkmark")
+                                                    } else {
+                                                        Text(subject.name)
+                                                    }
                                                 }
                                             }
                                         }
+                                    } label: {
+                                        Color.clear
+                                            .frame(width: 44, height: geometry.size.height)
+                                            // 메뉴 기준점은 오른쪽에 두고 터치 판정만 필드 전체로 넓힌다.
+                                            .contentShape(.interaction, SubjectMenuHitArea(width: geometry.size.width))
                                     }
-                                } label: {
-                                    Color.clear
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                        .contentShape(Rectangle())
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                    .accessibilityLabel(Text("PlanFormSheet.subjectPickerTitle"))
+                                    .buttonStyle(.plain)
                                 }
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .contentShape(Rectangle())
-                                .accessibilityLabel(Text("PlanFormSheet.subjectPickerTitle"))
-                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -111,6 +113,14 @@ struct PlanFormSheet: View {
         style.calendar = calendar
         style.timeZone = calendar.timeZone
         return targetDate.startDate(in: calendar).formatted(style.month(.abbreviated).day())
+    }
+}
+
+private struct SubjectMenuHitArea: Shape {
+    let width: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.maxX - width, y: rect.minY, width: width, height: rect.height))
     }
 }
 

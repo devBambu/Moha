@@ -10,6 +10,7 @@ struct PlanFormSheet: View {
     @State private var memoInput = ""
     @State private var isMemoLimitAlertPresented = false
     @State private var initialFormHeight: CGFloat = 0
+    @State private var initialHeaderHeight: CGFloat = 0
     @FocusState private var isMemoFocused: Bool
 
     private static let addPlanButtonHeight: CGFloat = 50
@@ -23,10 +24,6 @@ struct PlanFormSheet: View {
             ScrollViewReader { scrollProxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("PlanFormSheet.title \(formattedTargetDate)")
-                            .font(.title3)
-                            .fontWeight(.bold)
-
                         taskSection
                         timePeriodSection
                         startTimeSection
@@ -34,7 +31,6 @@ struct PlanFormSheet: View {
                         memoSection
                     }
                     .padding(.horizontal, 20)
-                    .padding(.top, 40)
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.size.height
                     } action: { height in
@@ -60,6 +56,23 @@ struct PlanFormSheet: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Text("PlanFormSheet.title \(formattedTargetDate)")
+                    .font(.title3)
+                    .fontWeight(.bold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 40)
+                    .padding(.bottom, 16)
+                    .background(.white)
+                    .onGeometryChange(for: CGFloat.self) { geometry in
+                        geometry.size.height
+                    } action: { height in
+                        if initialHeaderHeight == 0 && height > 0 {
+                            initialHeaderHeight = height
+                        }
+                    }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 addPlanButton
             }
@@ -74,8 +87,8 @@ struct PlanFormSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(.white)
         // 스크롤 영역이 아닌 폼과 버튼의 높이를 사용해 시트 크기와 측정값의 순환을 피한다.
-        .presentationDetents(initialFormHeight > 0
-            ? [.height(ceil(initialFormHeight + Self.addPlanButtonHeight + 2 * Self.addPlanButtonVerticalPadding))]
+        .presentationDetents(initialFormHeight > 0 && initialHeaderHeight > 0
+            ? [.height(ceil(initialHeaderHeight + initialFormHeight + Self.addPlanButtonHeight + 2 * Self.addPlanButtonVerticalPadding))]
             : [.large])
     }
 

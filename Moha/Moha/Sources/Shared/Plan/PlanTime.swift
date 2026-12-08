@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct PlanStartTime: Hashable, Sendable {
+nonisolated struct PlanTime: Hashable, Sendable {
     let hour: Int
     let minute: Int
 }

@@ -15,10 +15,10 @@ final class PlanFormStoreTests: XCTestCase {
 
     func testSelectingTimePeriodSetsDefaultStartTime() {
         let store = PlanFormStore()
-        let expectedStartTimes: [(PlanTimePeriod, PlanStartTime)] = [
-            (.morning, PlanStartTime(hour: 9, minute: 0)),
-            (.afternoon, PlanStartTime(hour: 14, minute: 0)),
-            (.evening, PlanStartTime(hour: 19, minute: 0))
+        let expectedStartTimes: [(PlanTimePeriod, PlanTime)] = [
+            (.morning, PlanTime(hour: 9, minute: 0)),
+            (.afternoon, PlanTime(hour: 14, minute: 0)),
+            (.evening, PlanTime(hour: 19, minute: 0))
         ]
 
         for (timePeriod, expectedStartTime) in expectedStartTimes {
@@ -40,7 +40,7 @@ final class PlanFormStoreTests: XCTestCase {
 
     func testStartTimeCanBeChangedAndCleared() {
         let store = PlanFormStore()
-        let startTime = PlanStartTime(hour: 10, minute: 30)
+        let startTime = PlanTime(hour: 10, minute: 30)
         store.send(.startTimeChanged(startTime))
 
         XCTAssertEqual(store.state.startTime, startTime)

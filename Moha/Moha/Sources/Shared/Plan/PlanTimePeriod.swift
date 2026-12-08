@@ -6,14 +6,14 @@ nonisolated enum PlanTimePeriod: String, CaseIterable, Sendable {
     case evening
     case unspecified
 
-    var defaultStartTime: PlanStartTime? {
+    var defaultStartTime: PlanTime? {
         switch self {
         case .morning:
-            PlanStartTime(hour: 9, minute: 0)
+            PlanTime(hour: 9, minute: 0)
         case .afternoon:
-            PlanStartTime(hour: 14, minute: 0)
+            PlanTime(hour: 14, minute: 0)
         case .evening:
-            PlanStartTime(hour: 19, minute: 0)
+            PlanTime(hour: 19, minute: 0)
         case .unspecified:
             nil
         }

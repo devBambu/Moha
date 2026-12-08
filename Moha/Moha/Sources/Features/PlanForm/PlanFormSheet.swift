@@ -139,7 +139,7 @@ struct PlanFormSheet: View {
                 Button {
                     let startTime = store.state.startTime
                         ?? store.state.timePeriod.defaultStartTime
-                        ?? PlanStartTime(hour: 9, minute: 0)
+                        ?? PlanTime(hour: 9, minute: 0)
                     pickerDate = date(for: startTime)
                     isTimePickerPresented = true
                 } label: {
@@ -195,7 +195,7 @@ struct PlanFormSheet: View {
             Button("PlanFormSheet.done") {
                 let components = calendar.dateComponents([.hour, .minute], from: pickerDate)
                 guard let hour = components.hour, let minute = components.minute else { return }
-                store.send(.startTimeChanged(PlanStartTime(hour: hour, minute: minute)))
+                store.send(.startTimeChanged(PlanTime(hour: hour, minute: minute)))
                 isTimePickerPresented = false
             }
             .fontWeight(.semibold)
@@ -215,7 +215,7 @@ struct PlanFormSheet: View {
         .presentationCompactAdaptation(.popover)
     }
 
-    private func date(for startTime: PlanStartTime) -> Date {
+    private func date(for startTime: PlanTime) -> Date {
         calendar.date(
             from: DateComponents(
                 year: 2001,
@@ -227,7 +227,7 @@ struct PlanFormSheet: View {
         ) ?? .now
     }
 
-    private func formattedTime(_ startTime: PlanStartTime) -> String {
+    private func formattedTime(_ startTime: PlanTime) -> String {
         var style = Date.FormatStyle.dateTime.locale(locale).hour().minute()
         style.calendar = calendar
         style.timeZone = calendar.timeZone

@@ -5,7 +5,7 @@ nonisolated struct PlanFormState: Equatable, Sendable {
     var subjectID: Subject.ID?
     var availableSubjects: [Subject] = []
     var timePeriod = PlanTimePeriod.unspecified
-    var startTime: PlanStartTime?
+    var startTime: PlanTime?
     var priority = PlanPriority.medium
     var memo = ""
 

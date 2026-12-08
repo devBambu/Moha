@@ -155,9 +155,9 @@ extension PlanFormSheet {
                     isTimePickerPresented = true
                 } label: {
                     HStack {
-                        if let startTime = store.state.startTime {
-                            Text(formattedTime(startTime))
-                                .foregroundStyle(.primary)
+                        if let startTimeText {
+                            Text(startTimeText)
+                            .foregroundStyle(.primary)
                         } else {
                             Text("PlanFormSheet.addTime")
                                 .foregroundStyle(.secondary)
@@ -176,8 +176,7 @@ extension PlanFormSheet {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("PlanFormSheet.time"))
                 .accessibilityValue(
-                    store.state.startTime.map(formattedTime)
-                        ?? String(localized: "PlanFormSheet.addTime")
+                    startTimeText ?? String(localized: "PlanFormSheet.addTime")
                 )
                 .popover(isPresented: $isTimePickerPresented, arrowEdge: .top) {
                     timePicker
@@ -236,6 +235,16 @@ extension PlanFormSheet {
 
 //MARK: Helper
 extension PlanFormSheet {
+    private var startTimeText: String? {
+        store.state.startTime.map { time in
+            PlanDateText.time(
+                for: date(for: time),
+                locale: locale,
+                calendar: calendar
+            )
+        }
+    }
+    
     // datePicker 표시용 Date 타입 변환 메서드
     private func date(for startTime: PlanTime) -> Date {
         calendar.date(

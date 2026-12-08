@@ -48,6 +48,17 @@ enum PlanDateText {
     }
 }
 
+//MARK: PlanTime
+extension PlanDateText {
+    static func time(for date: Date, locale: Locale, calendar: Calendar) -> String {
+        date.formatted(
+            dateTime(locale: locale, calendar: calendar)
+                .hour()
+                .minute()
+            )
+    }
+}
+
 //MARK: Accessibility
 extension PlanDateText {
     static func accessibilityLabel(for day: CalendarDay, locale: Locale, calendar: Calendar) -> String {

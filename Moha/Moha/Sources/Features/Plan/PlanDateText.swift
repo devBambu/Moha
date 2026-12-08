@@ -46,7 +46,10 @@ enum PlanDateText {
                 .month(.wide)
         )
     }
-    
+}
+
+//MARK: Accessibility
+extension PlanDateText {
     static func accessibilityLabel(for day: CalendarDay, locale: Locale, calendar: Calendar) -> String {
         day.startDate(in: calendar).formatted(
             dateTime(locale: locale, calendar: calendar)
@@ -57,6 +60,7 @@ enum PlanDateText {
     }
 }
 
+//MARK: Helper
 extension PlanDateText {
     // FormatStyle의 기본 시간대는 시스템 시간대라, startDate(in:)를 만든 캘린더와 시간대가 다르면 하루 밀려 표시됨
     private static func dateTime(locale: Locale, calendar: Calendar) -> Date.FormatStyle {

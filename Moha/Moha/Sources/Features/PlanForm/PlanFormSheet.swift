@@ -122,7 +122,7 @@ extension PlanFormSheet {
                     Button {
                         store.send(.timePeriodSelected(timePeriod))
                     } label: {
-                        Text(timePeriodTitle(for: timePeriod))
+                        Text(timePeriod.title)
                             .fontWeight(isSelected ? .bold : .regular)
                             .foregroundStyle(isSelected ? .white : Color.primary)
                             .frame(minWidth: 44, minHeight: 44)
@@ -236,19 +236,6 @@ extension PlanFormSheet {
 
 //MARK: Helper
 extension PlanFormSheet {
-    private func timePeriodTitle(for timePeriod: PlanTimePeriod) -> String {
-        switch timePeriod {
-        case .morning:
-            String(localized: "PlanFormSheet.morning")
-        case .afternoon:
-            String(localized: "PlanFormSheet.afternoon")
-        case .evening:
-            String(localized: "PlanFormSheet.evening")
-        case .unspecified:
-            String(localized: "PlanFormSheet.unspecified")
-        }
-    }
-    
     // datePicker 표시용 Date 타입 변환 메서드
     private func date(for startTime: PlanTime) -> Date {
         calendar.date(

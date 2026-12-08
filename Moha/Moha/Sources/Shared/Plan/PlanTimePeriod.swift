@@ -18,4 +18,17 @@ nonisolated enum PlanTimePeriod: String, CaseIterable, Sendable {
             nil
         }
     }
+    
+    var title: String {
+        switch self {
+        case .morning:
+            String(localized: "PlanTimePeriod.morning")
+        case .afternoon:
+            String(localized: "PlanTimePeriod.afternoon")
+        case .evening:
+            String(localized: "PlanTimePeriod.evening")
+        case .unspecified:
+            String(localized: "PlanTimePeriod.unspecified")
+        }
+    }
 }

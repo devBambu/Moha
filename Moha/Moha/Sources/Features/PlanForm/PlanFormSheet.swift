@@ -202,6 +202,7 @@ struct PlanFormSheet: View {
             .frame(minHeight: 44)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.horizontal, 16)
+            .padding(.top, 12)
 
             DatePicker(
                 "PlanFormSheet.time",

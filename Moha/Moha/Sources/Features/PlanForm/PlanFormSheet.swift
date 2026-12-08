@@ -11,15 +11,20 @@ struct PlanFormSheet: View {
     @State private var isMemoLimitAlertPresented = false
     @State private var initialFormHeight: CGFloat = 0
     @State private var initialHeaderHeight: CGFloat = 0
+    @State private var initialContentMinY: CGFloat?
+    @State private var scrollFadeOpacity: Double = 0
     @FocusState private var isMemoFocused: Bool
 
     private static let addPlanButtonHeight: CGFloat = 50
     private static let addPlanButtonVerticalPadding: CGFloat = 12
     private static let memoBottomID = "memoBottom"
+    private static let scrollFadeHeight: CGFloat = 12
 
     let targetDate: CalendarDay
 
     var body: some View {
+        let fadeHeight = Self.scrollFadeHeight
+
         NavigationStack {
             ScrollViewReader { scrollProxy in
                 ScrollView {
@@ -31,6 +36,16 @@ struct PlanFormSheet: View {
                         memoSection
                     }
                     .padding(.horizontal, 20)
+                    .onGeometryChange(for: CGFloat.self) { geometry in
+                        geometry.frame(in: .scrollView).minY
+                    } action: { minY in
+                        if let initialContentMinY {
+                            let scrolledDistance = initialContentMinY - minY
+                            scrollFadeOpacity = Double(min(max(scrolledDistance / fadeHeight, 0), 1))
+                        } else {
+                            initialContentMinY = minY
+                        }
+                    }
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.size.height
                     } action: { height in
@@ -71,6 +86,18 @@ struct PlanFormSheet: View {
                         if initialHeaderHeight == 0 && height > 0 {
                             initialHeaderHeight = height
                         }
+                    }
+                    .overlay(alignment: .bottom) {
+                        LinearGradient(
+                            colors: [.white, .clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: fadeHeight)
+                        .offset(y: fadeHeight)
+                        .opacity(scrollFadeOpacity)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {

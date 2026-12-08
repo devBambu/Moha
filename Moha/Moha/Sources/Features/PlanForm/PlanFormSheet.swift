@@ -256,14 +256,19 @@ extension PlanFormSheet {
                 "PlanFormSheet.memoPlaceholder",
                 text: Binding(
                     get: { store.state.memo },
-                    set: { store.send(.memoChanged($0)) }
+                    set: { store.send(.memoChanged(String($0.prefix(200)))) }
                 ),
                 axis: .vertical
             )
-            .lineLimit(2...)
+            .lineLimit(1...)
             .padding(12)
             .background(Color(.secondarySystemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+
+            Text("\(store.state.memo.count) / 200")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 }

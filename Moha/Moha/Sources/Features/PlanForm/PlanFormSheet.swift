@@ -83,15 +83,15 @@ struct PlanFormSheet: View {
         store.state.availableSubjects.first { $0.id == store.state.subjectID }
     }
 
-    private var subjectMenuOptions: [TrailingMenuButton.Option] {
-        let noSubject = TrailingMenuButton.Option(
-            id: nil,
+    private var subjectMenuOptions: [TrailingMenuButton<UUID?>.Option] {
+        let noSubject = TrailingMenuButton<UUID?>.Option(
+            value: nil,
             title: String(localized: "PlanFormSheet.noSubject"),
             isSelected: store.state.subjectID == nil
         )
         let subjects = store.state.availableSubjects.map { subject in
-            TrailingMenuButton.Option(
-                id: subject.id,
+            TrailingMenuButton<UUID?>.Option(
+                value: subject.id,
                 title: subject.name,
                 isSelected: store.state.subjectID == subject.id
             )

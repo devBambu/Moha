@@ -153,6 +153,22 @@
         }
       }
     },
+    "PlanFormSheet.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료"
+          }
+        }
+      }
+    },
     "PlanFormSheet.clearTime" : {
       "localizations" : {
         "en" : {

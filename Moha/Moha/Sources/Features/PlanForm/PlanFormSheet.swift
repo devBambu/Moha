@@ -5,6 +5,8 @@ struct PlanFormSheet: View {
     @Environment(\.locale) private var locale
 
     @State private var store = PlanFormStore()
+    @State private var isTimePickerPresented = false
+    @State private var pickerDate = Date.now
 
     let targetDate: CalendarDay
 
@@ -133,78 +135,102 @@ struct PlanFormSheet: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
-            HStack {
-                if let startTime = store.state.startTime {
-                    DatePicker(
-                        "PlanFormSheet.time",
-                        selection: startTimeBinding(for: startTime),
-                        displayedComponents: .hourAndMinute
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .accessibilityLabel(Text("PlanFormSheet.time"))
+            HStack(spacing: 0) {
+                Button {
+                    let startTime = store.state.startTime
+                        ?? store.state.timePeriod.defaultStartTime
+                        ?? PlanStartTime(hour: 9, minute: 0)
+                    pickerDate = date(for: startTime)
+                    isTimePickerPresented = true
+                } label: {
+                    HStack {
+                        if let startTime = store.state.startTime {
+                            Text(formattedTime(startTime))
+                                .foregroundStyle(.primary)
+                        } else {
+                            Text("PlanFormSheet.addTime")
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if store.state.startTime == nil {
+                            Image(systemName: "clock")
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                    }
+                    .padding(.leading, 12)
+                    .frame(minHeight: 52)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("PlanFormSheet.time"))
+                .accessibilityValue(
+                    store.state.startTime.map(formattedTime)
+                        ?? String(localized: "PlanFormSheet.addTime")
+                )
+                .popover(isPresented: $isTimePickerPresented) {
+                    timePicker
+                }
 
-                    Spacer()
-
+                if store.state.startTime != nil {
                     Button {
                         store.send(.startTimeCleared)
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
-                            .frame(minWidth: 44, minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 52)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("PlanFormSheet.clearTime"))
-                } else {
-                    Button {
-                        let startTime = store.state.timePeriod.defaultStartTime
-                            ?? PlanStartTime(hour: 9, minute: 0)
-                        store.send(.startTimeChanged(startTime))
-                    } label: {
-                        HStack {
-                            Text("PlanFormSheet.addTime")
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Image(systemName: "clock")
-                                .foregroundStyle(.secondary)
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .padding(.leading, 12)
-                        .padding(.trailing, 4)
-                        .frame(minHeight: 52)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("PlanFormSheet.addTime"))
                 }
             }
-            .padding(.leading, 12)
             .padding(.trailing, 4)
-            .frame(minHeight: 52)
             .background(Color(.secondarySystemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
 
-    private func startTimeBinding(for startTime: PlanStartTime) -> Binding<Date> {
-        Binding(
-            get: {
-                calendar.date(
-                    from: DateComponents(
-                        year: 2001,
-                        month: 1,
-                        day: 1,
-                        hour: startTime.hour,
-                        minute: startTime.minute
-                    )
-                ) ?? .now
-            },
-            set: { date in
-                let components = calendar.dateComponents([.hour, .minute], from: date)
+    private var timePicker: some View {
+        VStack(spacing: 0) {
+            Button("PlanFormSheet.done") {
+                let components = calendar.dateComponents([.hour, .minute], from: pickerDate)
                 guard let hour = components.hour, let minute = components.minute else { return }
                 store.send(.startTimeChanged(PlanStartTime(hour: hour, minute: minute)))
+                isTimePickerPresented = false
             }
-        )
+            .fontWeight(.semibold)
+            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, 16)
+
+            DatePicker(
+                "PlanFormSheet.time",
+                selection: $pickerDate,
+                displayedComponents: .hourAndMinute
+            )
+            .labelsHidden()
+            .datePickerStyle(.wheel)
+        }
+        .presentationCompactAdaptation(.popover)
+    }
+
+    private func date(for startTime: PlanStartTime) -> Date {
+        calendar.date(
+            from: DateComponents(
+                year: 2001,
+                month: 1,
+                day: 1,
+                hour: startTime.hour,
+                minute: startTime.minute
+            )
+        ) ?? .now
+    }
+
+    private func formattedTime(_ startTime: PlanStartTime) -> String {
+        var style = Date.FormatStyle.dateTime.locale(locale).hour().minute()
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        return date(for: startTime).formatted(style)
     }
 
     private func timePeriodTitle(for timePeriod: PlanTimePeriod) -> String {

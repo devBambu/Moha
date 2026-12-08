@@ -268,6 +268,7 @@ extension PlanFormSheet {
             )
             .lineLimit(1...)
             .padding(12)
+            .frame(minHeight: 44)
             .background(Color(.secondarySystemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .onChange(of: memoInput) { _, memo in

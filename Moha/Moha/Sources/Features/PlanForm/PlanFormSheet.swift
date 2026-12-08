@@ -9,40 +9,59 @@ struct PlanFormSheet: View {
     @State private var pickerDate = Date.now
     @State private var memoInput = ""
     @State private var isMemoLimitAlertPresented = false
-    @State private var formHeight: CGFloat = 0
-    @State private var buttonHeight: CGFloat = 0
+    @State private var initialFormHeight: CGFloat = 0
+    @FocusState private var isMemoFocused: Bool
+
+    private static let addPlanButtonHeight: CGFloat = 50
+    private static let addPlanButtonVerticalPadding: CGFloat = 12
+    private static let memoBottomID = "memoBottom"
 
     let targetDate: CalendarDay
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("PlanFormSheet.title \(formattedTargetDate)")
-                        .font(.title3)
-                        .fontWeight(.bold)
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("PlanFormSheet.title \(formattedTargetDate)")
+                            .font(.title3)
+                            .fontWeight(.bold)
 
-                    taskSection
-                    timePeriodSection
-                    startTimeSection
-                    prioritySection
-                    memoSection
+                        taskSection
+                        timePeriodSection
+                        startTimeSection
+                        prioritySection
+                        memoSection
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 40)
+                    .onGeometryChange(for: CGFloat.self) { geometry in
+                        geometry.size.height
+                    } action: { height in
+                        // 메모가 늘어나도 시트 높이는 유지하고 폼 안에서 스크롤한다.
+                        if initialFormHeight == 0 && height > 0 {
+                            initialFormHeight = height
+                        }
+                        if isMemoFocused {
+                            scrollProxy.scrollTo(Self.memoBottomID, anchor: .bottom)
+                        }
+                    }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 40)
                 .onGeometryChange(for: CGFloat.self) { geometry in
                     geometry.size.height
-                } action: { height in
-                    formHeight = height
+                } action: { _ in
+                    if isMemoFocused {
+                        scrollProxy.scrollTo(Self.memoBottomID, anchor: .bottom)
+                    }
+                }
+                .onChange(of: isMemoFocused) { _, isFocused in
+                    if isFocused {
+                        scrollProxy.scrollTo(Self.memoBottomID, anchor: .bottom)
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 addPlanButton
-                    .onGeometryChange(for: CGFloat.self) { geometry in
-                        geometry.size.height
-                    } action: { height in
-                        buttonHeight = height
-                    }
             }
             .scrollIndicators(.hidden)
             .toolbar(.hidden, for: .navigationBar)
@@ -55,8 +74,8 @@ struct PlanFormSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(.white)
         // 스크롤 영역이 아닌 폼과 버튼의 높이를 사용해 시트 크기와 측정값의 순환을 피한다.
-        .presentationDetents(formHeight > 0 && buttonHeight > 0
-            ? [.height(ceil(formHeight + buttonHeight))]
+        .presentationDetents(initialFormHeight > 0
+            ? [.height(ceil(initialFormHeight + Self.addPlanButtonHeight + 2 * Self.addPlanButtonVerticalPadding))]
             : [.large])
     }
 
@@ -283,7 +302,7 @@ extension PlanFormSheet {
                 .fontWeight(.bold)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
+                .frame(height: Self.addPlanButtonHeight)
                 .background(Color.accentColor)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
         }
@@ -291,8 +310,7 @@ extension PlanFormSheet {
         .disabled(!store.state.canSubmit)
         .opacity(store.state.canSubmit ? 1 : 0.5)
         .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 12)
+        .padding(.vertical, Self.addPlanButtonVerticalPadding)
         .background(.white)
     }
 
@@ -308,6 +326,7 @@ extension PlanFormSheet {
                 prompt: Text("PlanFormSheet.memoPlaceholder").foregroundStyle(.secondary),
                 axis: .vertical
             )
+            .focused($isMemoFocused)
             .lineLimit(1...)
             .padding(12)
             .frame(minHeight: 52)
@@ -326,6 +345,7 @@ extension PlanFormSheet {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                .id(Self.memoBottomID)
         }
     }
 }

@@ -27,7 +27,12 @@ final class PlanStore {
     init(now: Date = .now, calendar: Calendar = .current) {
         self.calendar = calendar
         let today = CalendarDay(now, calendar: calendar)
-        state = PlanState(today: today, selectedDate: today, windowAnchorDate: today)
+        state = PlanState(
+            today: today,
+            selectedDate: today,
+            windowAnchorDate: today,
+            addPlanTargetDate: nil
+        )
     }
 
     func send(_ action: PlanAction) {
@@ -36,6 +41,10 @@ final class PlanStore {
             select(date)
         case .selectToday:
             select(state.today)
+        case .addPlanButtonTapped:
+            state.addPlanTargetDate = state.selectedDate
+        case .addPlanSheetDismissed:
+            state.addPlanTargetDate = nil
         case let .appBecameActive(now, calendar),
              let .dayChanged(now, calendar):
             // selectedDate·windowAnchorDate는 시간대와 무관한 날짜라 그대로 두고, 오늘만 새 시간대 기준으로 다시 계산

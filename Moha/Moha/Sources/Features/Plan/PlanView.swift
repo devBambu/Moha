@@ -28,6 +28,9 @@ struct PlanView: View {
             Color(.background)
                 .ignoresSafeArea()
         }
+        .sheet(isPresented: addPlanSheetIsPresented) {
+            addPlanSheet
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
                 store.send(.appBecameActive(now: .now, calendar: calendar))
@@ -222,7 +225,9 @@ private extension PlanView {
     var addPlanButton: some View {
         HStack {
             Spacer()
-            Button {} label: {
+            Button {
+                store.send(.addPlanButtonTapped)
+            } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "plus")
                     Text("PlanView.addPlan")
@@ -236,6 +241,30 @@ private extension PlanView {
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
+    }
+
+    var addPlanSheetIsPresented: Binding<Bool> {
+        Binding(
+            get: { store.state.addPlanTargetDate != nil },
+            set: { isPresented in
+                if !isPresented {
+                    store.send(.addPlanSheetDismissed)
+                }
+            }
+        )
+    }
+
+    @ViewBuilder
+    var addPlanSheet: some View {
+        if let targetDate = store.state.addPlanTargetDate {
+            if #available(iOS 18.0, *) {
+                PlanFormSheet(targetDate: targetDate)
+                    .presentationSizing(.fitted)
+            } else {
+                PlanFormSheet(targetDate: targetDate)
+                    .presentationDetents([.height(660), .large])
+            }
+        }
     }
 
     func dateCell(for date: CalendarDay) -> some View {

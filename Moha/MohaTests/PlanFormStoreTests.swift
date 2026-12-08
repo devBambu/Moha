@@ -52,11 +52,11 @@ final class PlanFormStoreTests: XCTestCase {
 
     func testCanSubmitRequiresNonWhitespaceTitle() {
         let store = PlanFormStore()
-        store.send(.titleChanged(" \n\t "))
+        store.send(.planTitleChanged(" \n\t "))
 
         XCTAssertFalse(store.state.canSubmit)
 
-        store.send(.titleChanged("  수학 공부  "))
+        store.send(.planTitleChanged("  수학 공부  "))
 
         XCTAssertTrue(store.state.canSubmit)
     }

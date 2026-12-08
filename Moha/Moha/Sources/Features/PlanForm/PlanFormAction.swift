@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum PlanFormAction: Sendable {
-    case titleChanged(String)
+    case planTitleChanged(String)
     case subjectSelected(Subject.ID?)
     case timePeriodSelected(PlanTimePeriod)
     case startTimeChanged(PlanTime)

@@ -56,8 +56,8 @@ extension PlanFormSheet {
                 TextField(
                     "PlanFormSheet.task",
                     text: Binding(
-                        get: { store.state.title },
-                        set: { store.send(.titleChanged($0)) }
+                        get: { store.state.planTitle },
+                        set: { store.send(.planTitleChanged($0)) }
                     ),
                     prompt: Text("PlanFormSheet.taskPlaceholder").foregroundStyle(.secondary)
                 )

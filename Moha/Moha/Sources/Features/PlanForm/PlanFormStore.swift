@@ -7,8 +7,8 @@ final class PlanFormStore {
 
     func send(_ action: PlanFormAction) {
         switch action {
-        case let .titleChanged(title):
-            state.title = title
+        case let .planTitleChanged(planTitle):
+            state.planTitle = planTitle
         case let .subjectSelected(subjectID):
             state.subjectID = subjectID
         case let .timePeriodSelected(timePeriod):

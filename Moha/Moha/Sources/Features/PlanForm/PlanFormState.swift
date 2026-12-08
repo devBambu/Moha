@@ -3,7 +3,7 @@ import Foundation
 nonisolated struct PlanFormState: Equatable, Sendable {
     static let memoCharacterLimit = 200
 
-    var title = ""
+    var planTitle = ""
     var subjectID: Subject.ID?
     var availableSubjects: [Subject] = []
     var timePeriod = PlanTimePeriod.unspecified
@@ -12,6 +12,6 @@ nonisolated struct PlanFormState: Equatable, Sendable {
     var memo = ""
 
     var canSubmit: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !planTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

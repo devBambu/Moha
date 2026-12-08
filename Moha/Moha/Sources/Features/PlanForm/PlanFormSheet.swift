@@ -72,6 +72,7 @@ struct PlanFormSheet: View {
                     timePeriodSection
                     startTimeSection
                     prioritySection
+                    memoSection
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 24)
@@ -240,6 +241,29 @@ extension PlanFormSheet {
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
+        }
+    }
+}
+
+extension PlanFormSheet {
+    private var memoSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("PlanFormSheet.memo")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            TextField(
+                "PlanFormSheet.memoPlaceholder",
+                text: Binding(
+                    get: { store.state.memo },
+                    set: { store.send(.memoChanged($0)) }
+                ),
+                axis: .vertical
+            )
+            .lineLimit(2...)
+            .padding(12)
+            .background(Color(.secondarySystemBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
 }

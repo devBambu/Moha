@@ -281,6 +281,38 @@
         }
       }
     },
+    "PlanFormSheet.memo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모"
+          }
+        }
+      }
+    },
+    "PlanFormSheet.memoPlaceholder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a note about what you need for this task"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업에 필요한 내용을 남겨보세요"
+          }
+        }
+      }
+    },
     "PlanPriority.low" : {
       "localizations" : {
         "en" : {

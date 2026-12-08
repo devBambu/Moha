@@ -9,6 +9,8 @@ struct PlanFormSheet: View {
     @State private var pickerDate = Date.now
     @State private var memoInput = ""
     @State private var isMemoLimitAlertPresented = false
+    @State private var formHeight: CGFloat = 0
+    @State private var buttonHeight: CGFloat = 0
 
     let targetDate: CalendarDay
 
@@ -28,9 +30,19 @@ struct PlanFormSheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 40)
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.size.height
+                } action: { height in
+                    formHeight = height
+                }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 addPlanButton
+                    .onGeometryChange(for: CGFloat.self) { geometry in
+                        geometry.size.height
+                    } action: { height in
+                        buttonHeight = height
+                    }
             }
             .scrollIndicators(.hidden)
             .toolbar(.hidden, for: .navigationBar)
@@ -42,6 +54,10 @@ struct PlanFormSheet: View {
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(.white)
+        // 스크롤 영역이 아닌 폼과 버튼의 높이를 사용해 시트 크기와 측정값의 순환을 피한다.
+        .presentationDetents(formHeight > 0 && buttonHeight > 0
+            ? [.height(ceil(formHeight + buttonHeight))]
+            : [.large])
     }
 
 

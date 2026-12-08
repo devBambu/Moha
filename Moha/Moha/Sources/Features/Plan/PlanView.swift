@@ -257,13 +257,7 @@ private extension PlanView {
     @ViewBuilder
     var addPlanSheet: some View {
         if let targetDate = store.state.addPlanTargetDate {
-            if #available(iOS 18.0, *) {
-                PlanFormSheet(targetDate: targetDate)
-                    .presentationSizing(.fitted)
-            } else {
-                PlanFormSheet(targetDate: targetDate)
-                    .presentationDetents([.height(660), .large])
-            }
+            PlanFormSheet(targetDate: targetDate)
         }
     }
 

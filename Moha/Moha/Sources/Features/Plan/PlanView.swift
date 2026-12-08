@@ -60,7 +60,7 @@ private extension PlanView {
                 isCalendarPresented = true
             } label: {
                 HStack(spacing: 4) {
-                    Text(PlanDateText.yearMonth(for: store.state.selectedDate, locale: locale, calendar: calendar))
+                    Text(DateTextFormatter.yearMonth(for: store.state.selectedDate, locale: locale, calendar: calendar))
                         .font(.footnote)
                         .fontWeight(.medium)
 
@@ -99,11 +99,11 @@ private extension PlanView {
 
     var selectedDateTitleRow: some View {
         HStack {
-            Text(PlanDateText.selectedDate(for: store.state.selectedDate, locale: locale, calendar: calendar))
+            Text(DateTextFormatter.selectedDate(for: store.state.selectedDate, locale: locale, calendar: calendar))
                 .font(.title2)
                 .fontWeight(.bold)
                 .allowsHitTesting(false)
-                .accessibilityLabel(PlanDateText.accessibilityLabel(for: store.state.selectedDate, locale: locale, calendar: calendar))
+                .accessibilityLabel(DateTextFormatter.accessibilityLabel(for: store.state.selectedDate, locale: locale, calendar: calendar))
 
             Spacer()
 
@@ -246,12 +246,12 @@ private extension PlanView {
             store.send(.selectDate(date))
         } label: {
             VStack(spacing: 4) {
-                Text(PlanDateText.weekday(for: date, locale: locale, calendar: calendar))
+                Text(DateTextFormatter.weekday(for: date, locale: locale, calendar: calendar))
                     .font(.caption2)
                     .fontWeight(.regular)
                     .foregroundStyle(isSelected ? .white : .secondary)
 
-                Text(PlanDateText.day(for: date, locale: locale, calendar: calendar))
+                Text(DateTextFormatter.day(for: date, locale: locale, calendar: calendar))
                     .font(.footnote)
                     .fontWeight(.medium)
                     .foregroundStyle(isSelected ? .white : .primary)
@@ -262,7 +262,7 @@ private extension PlanView {
             .contentShape(Rectangle()) // 터치 영역 설정 - background의 padding 2포인트까지 터치 영역으로 포함
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(PlanDateText.accessibilityLabel(for: date, locale: locale, calendar: calendar))
+        .accessibilityLabel(DateTextFormatter.accessibilityLabel(for: date, locale: locale, calendar: calendar))
         .accessibilityValue(isToday ? Text("PlanView.today") : Text(verbatim: "")) // 접근성 VoiceOver
         .accessibilityAddTraits(isSelected ? .isSelected : []) // 접근성 VoiceOver
         .containerRelativeFrame(.horizontal, count: 7, span: 1, spacing: 0) // 날짜 한 칸의 너비를 스크롤뷰의 1/7로 설정

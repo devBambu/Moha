@@ -1,6 +1,6 @@
 import Foundation
 
-enum PlanDateText {
+enum DateTextFormatter {
     static func weekday(for day: CalendarDay, locale: Locale, calendar: Calendar) -> String {
         let weekday: Date.FormatStyle.Symbol.Weekday = locale.language.languageCode?.identifier == "ko"
             ? .narrow
@@ -57,7 +57,7 @@ enum PlanDateText {
 }
 
 //MARK: PlanTime
-extension PlanDateText {
+extension DateTextFormatter {
     static func time(for date: Date, locale: Locale, calendar: Calendar) -> String {
         date.formatted(
             dateTime(locale: locale, calendar: calendar)
@@ -68,7 +68,7 @@ extension PlanDateText {
 }
 
 //MARK: Accessibility
-extension PlanDateText {
+extension DateTextFormatter {
     static func accessibilityLabel(for day: CalendarDay, locale: Locale, calendar: Calendar) -> String {
         day.startDate(in: calendar).formatted(
             dateTime(locale: locale, calendar: calendar)
@@ -80,7 +80,7 @@ extension PlanDateText {
 }
 
 //MARK: Helper
-extension PlanDateText {
+extension DateTextFormatter {
     // FormatStyle의 기본 시간대는 시스템 시간대라, startDate(in:)를 만든 캘린더와 시간대가 다르면 하루 밀려 표시됨
     private static func dateTime(locale: Locale, calendar: Calendar) -> Date.FormatStyle {
         var style = Date.FormatStyle.dateTime.locale(locale) // 언어와 형식

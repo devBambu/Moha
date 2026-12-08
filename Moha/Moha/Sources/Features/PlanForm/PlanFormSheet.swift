@@ -229,12 +229,12 @@ extension PlanFormSheet {
 //MARK: Helper
 extension PlanFormSheet {
     private var formattedTargetDate: String {
-        PlanDateText.monthDay(for: targetDate, locale: locale, calendar: calendar)
+        DateTextFormatter.monthDay(for: targetDate, locale: locale, calendar: calendar)
     }
     
     private var startTimeText: String? {
         store.state.startTime.map { time in
-            PlanDateText.time(
+            DateTextFormatter.time(
                 for: date(for: time),
                 locale: locale,
                 calendar: calendar

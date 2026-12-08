@@ -67,7 +67,8 @@ struct PlanFormSheet: View {
                         }
                     }
 
-                    
+                    timePeriodSection
+                    startTimeSection
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 24)
@@ -97,6 +98,126 @@ struct PlanFormSheet: View {
             )
         }
         return [noSubject] + subjects
+    }
+
+    private var timePeriodSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("PlanFormSheet.timePeriod")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 8) {
+                ForEach(PlanTimePeriod.allCases, id: \.self) { timePeriod in
+                    let isSelected = store.state.timePeriod == timePeriod
+                    Button {
+                        store.send(.timePeriodSelected(timePeriod))
+                    } label: {
+                        Text(timePeriodTitle(for: timePeriod))
+                            .fontWeight(isSelected ? .bold : .regular)
+                            .foregroundStyle(isSelected ? .white : Color.primary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .padding(.horizontal, 8)
+                            .background(isSelected ? Color.accentColor : Color(.secondarySystemBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    private var startTimeSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("PlanFormSheet.time")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            HStack {
+                if let startTime = store.state.startTime {
+                    DatePicker(
+                        "PlanFormSheet.time",
+                        selection: startTimeBinding(for: startTime),
+                        displayedComponents: .hourAndMinute
+                    )
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .accessibilityLabel(Text("PlanFormSheet.time"))
+
+                    Spacer()
+
+                    Button {
+                        store.send(.startTimeCleared)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("PlanFormSheet.clearTime"))
+                } else {
+                    Button {
+                        let startTime = store.state.timePeriod.defaultStartTime
+                            ?? PlanStartTime(hour: 9, minute: 0)
+                        store.send(.startTimeChanged(startTime))
+                    } label: {
+                        HStack {
+                            Text("PlanFormSheet.addTime")
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Image(systemName: "clock")
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .padding(.leading, 12)
+                        .padding(.trailing, 4)
+                        .frame(minHeight: 52)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("PlanFormSheet.addTime"))
+                }
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 4)
+            .frame(minHeight: 52)
+            .background(Color(.secondarySystemBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    private func startTimeBinding(for startTime: PlanStartTime) -> Binding<Date> {
+        Binding(
+            get: {
+                calendar.date(
+                    from: DateComponents(
+                        year: 2001,
+                        month: 1,
+                        day: 1,
+                        hour: startTime.hour,
+                        minute: startTime.minute
+                    )
+                ) ?? .now
+            },
+            set: { date in
+                let components = calendar.dateComponents([.hour, .minute], from: date)
+                guard let hour = components.hour, let minute = components.minute else { return }
+                store.send(.startTimeChanged(PlanStartTime(hour: hour, minute: minute)))
+            }
+        )
+    }
+
+    private func timePeriodTitle(for timePeriod: PlanTimePeriod) -> String {
+        switch timePeriod {
+        case .morning:
+            String(localized: "PlanFormSheet.morning")
+        case .afternoon:
+            String(localized: "PlanFormSheet.afternoon")
+        case .evening:
+            String(localized: "PlanFormSheet.evening")
+        case .unspecified:
+            String(localized: "PlanFormSheet.unspecified")
+        }
     }
 
     private var formattedTargetDate: String {

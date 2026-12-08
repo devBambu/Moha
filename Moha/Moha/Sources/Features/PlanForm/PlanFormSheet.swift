@@ -71,6 +71,7 @@ struct PlanFormSheet: View {
 
                     timePeriodSection
                     startTimeSection
+                    prioritySection
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 24)
@@ -123,14 +124,8 @@ extension PlanFormSheet {
                         store.send(.timePeriodSelected(timePeriod))
                     } label: {
                         Text(timePeriod.title)
-                            .fontWeight(isSelected ? .bold : .regular)
-                            .foregroundStyle(isSelected ? .white : Color.primary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .padding(.horizontal, 8)
-                            .background(isSelected ? Color.accentColor : Color(.secondarySystemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlanFormChipStyle(isSelected: isSelected))
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
@@ -226,6 +221,29 @@ extension PlanFormSheet {
     }
 }
 
+extension PlanFormSheet {
+    private var prioritySection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("PlanFormSheet.priority")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 8) {
+                ForEach(PlanPriority.allCases, id: \.self) { priority in
+                    let isSelected = store.state.priority == priority
+                    Button {
+                        store.send(.prioritySelected(priority))
+                    } label: {
+                        Text(priority.title)
+                    }
+                    .buttonStyle(PlanFormChipStyle(isSelected: isSelected))
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
 //MARK: Helper
 extension PlanFormSheet {
     private var formattedTargetDate: String {
@@ -253,6 +271,20 @@ extension PlanFormSheet {
                 minute: startTime.minute
             )
         ) ?? .now
+    }
+}
+
+private struct PlanFormChipStyle: ButtonStyle {
+    let isSelected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fontWeight(isSelected ? .bold : .regular)
+            .foregroundStyle(isSelected ? .white : Color.primary)
+            .frame(minWidth: 44, minHeight: 44)
+            .padding(.horizontal, 8)
+            .background(isSelected ? Color.accentColor : Color(.secondarySystemBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 

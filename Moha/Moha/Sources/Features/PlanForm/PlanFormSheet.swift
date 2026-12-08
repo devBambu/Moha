@@ -168,7 +168,7 @@ struct PlanFormSheet: View {
                     store.state.startTime.map(formattedTime)
                         ?? String(localized: "PlanFormSheet.addTime")
                 )
-                .popover(isPresented: $isTimePickerPresented, arrowEdge: .bottom) {
+                .popover(isPresented: $isTimePickerPresented, arrowEdge: .top) {
                     timePicker
                 }
 

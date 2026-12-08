@@ -21,7 +21,7 @@ final class PlanFormStore {
         case let .prioritySelected(priority):
             state.priority = priority
         case let .memoChanged(memo):
-            state.memo = memo
+            state.memo = String(memo.prefix(PlanFormState.memoCharacterLimit))
         }
     }
 }

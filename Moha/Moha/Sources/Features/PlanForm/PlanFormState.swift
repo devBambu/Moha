@@ -1,6 +1,8 @@
 import Foundation
 
 nonisolated struct PlanFormState: Equatable, Sendable {
+    static let memoCharacterLimit = 200
+
     var title = ""
     var subjectID: Subject.ID?
     var availableSubjects: [Subject] = []

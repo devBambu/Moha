@@ -7,6 +7,7 @@ struct PlanFormSheet: View {
     @State private var store = PlanFormStore()
     @State private var isTimePickerPresented = false
     @State private var pickerDate = Date.now
+    @State private var memoInput = ""
 
     let targetDate: CalendarDay
 
@@ -254,18 +255,22 @@ extension PlanFormSheet {
 
             TextField(
                 "PlanFormSheet.memoPlaceholder",
-                text: Binding(
-                    get: { store.state.memo },
-                    set: { store.send(.memoChanged(String($0.prefix(200)))) }
-                ),
+                text: $memoInput,
                 axis: .vertical
             )
             .lineLimit(1...)
             .padding(12)
             .background(Color(.secondarySystemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .onChange(of: memoInput) { _, memo in
+                let limitedMemo = String(memo.prefix(PlanFormState.memoCharacterLimit))
+                if memo != limitedMemo {
+                    memoInput = limitedMemo
+                }
+                store.send(.memoChanged(limitedMemo))
+            }
 
-            Text("\(store.state.memo.count) / 200")
+            Text("\(store.state.memo.count) / \(PlanFormState.memoCharacterLimit)")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .trailing)

@@ -8,6 +8,7 @@ struct PlanFormSheet: View {
     @State private var isTimePickerPresented = false
     @State private var pickerDate = Date.now
     @State private var memoInput = ""
+    @State private var isMemoLimitAlertPresented = false
 
     let targetDate: CalendarDay
 
@@ -80,6 +81,11 @@ struct PlanFormSheet: View {
             }
             .scrollIndicators(.hidden)
             .toolbar(.hidden, for: .navigationBar)
+            .alert("PlanFormSheet.memoLimitAlertTitle", isPresented: $isMemoLimitAlertPresented) {
+                Button("PlanFormSheet.done", role: .cancel) {}
+            } message: {
+                Text("PlanFormSheet.memoLimitAlertMessage")
+            }
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(.white)
@@ -266,6 +272,7 @@ extension PlanFormSheet {
                 let limitedMemo = String(memo.prefix(PlanFormState.memoCharacterLimit))
                 if memo != limitedMemo {
                     memoInput = limitedMemo
+                    isMemoLimitAlertPresented = true
                 }
                 store.send(.memoChanged(limitedMemo))
             }

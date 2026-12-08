@@ -313,6 +313,38 @@
         }
       }
     },
+    "PlanFormSheet.memoLimitAlertTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memo limit reached"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모 글자 수 초과"
+          }
+        }
+      }
+    },
+    "PlanFormSheet.memoLimitAlertMessage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memo cannot exceed 200 characters."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모는 200자를 초과할 수 없습니다"
+          }
+        }
+      }
+    },
     "PlanPriority.low" : {
       "localizations" : {
         "en" : {

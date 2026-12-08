@@ -20,58 +20,7 @@ struct PlanFormSheet: View {
                         .font(.title3)
                         .fontWeight(.bold)
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("PlanFormSheet.task")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        VStack(alignment: .leading, spacing: 8) {
-                            TextField(
-                                "PlanFormSheet.task",
-                                text: Binding(
-                                    get: { store.state.title },
-                                    set: { store.send(.titleChanged($0)) }
-                                ),
-                                prompt: Text("PlanFormSheet.taskPlaceholder").foregroundStyle(.secondary)
-                            )
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 52)
-                            .background(Color(.secondarySystemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            
-                            HStack {
-                                if let subject = selectedSubject {
-                                    Text(verbatim: subject.name)
-                                } else {
-                                    Text("PlanFormSheet.subjectPlaceholder")
-                                        .foregroundStyle(.secondary)
-                                }
-                                
-                                Spacer()
-                                
-                                Image(systemName: "chevron.down")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                    .frame(minWidth: 44, minHeight: 44)
-                            }
-                            .padding(.leading, 12)
-                            .padding(.trailing, 4)
-                            .frame(minHeight: 52)
-                            .background(Color(.secondarySystemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            // 행은 보이기만 하고, 터치·메뉴·VoiceOver는 위에 덮은 버튼이 맡는다.
-                            .accessibilityHidden(true)
-                            .overlay {
-                                TrailingMenuButton(
-                                    menuTitle: String(localized: "PlanFormSheet.subjectPickerTitle"),
-                                    options: subjectMenuOptions,
-                                    accessibilityLabel: String(localized: "PlanFormSheet.subjectPickerTitle"),
-                                    accessibilityValue: selectedSubject?.name ?? String(localized: "PlanFormSheet.noSubject"),
-                                    onSelect: { store.send(.subjectSelected($0)) }
-                                )
-                            }
-                        }
-                    }
-
+                    taskSection
                     timePeriodSection
                     startTimeSection
                     prioritySection
@@ -97,6 +46,61 @@ struct PlanFormSheet: View {
 
 //MARK: Plan Section
 extension PlanFormSheet {
+    private var taskSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("PlanFormSheet.task")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 8) {
+                TextField(
+                    "PlanFormSheet.task",
+                    text: Binding(
+                        get: { store.state.title },
+                        set: { store.send(.titleChanged($0)) }
+                    ),
+                    prompt: Text("PlanFormSheet.taskPlaceholder").foregroundStyle(.secondary)
+                )
+                .padding(.horizontal, 12)
+                .frame(minHeight: 52)
+                .background(Color(.secondarySystemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                HStack {
+                    if let subject = selectedSubject {
+                        Text(verbatim: subject.name)
+                    } else {
+                        Text("PlanFormSheet.subjectPlaceholder")
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.down")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .padding(.leading, 12)
+                .padding(.trailing, 4)
+                .frame(minHeight: 52)
+                .background(Color(.secondarySystemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                // 행은 보이기만 하고, 터치·메뉴·VoiceOver는 위에 덮은 버튼이 맡는다.
+                .accessibilityHidden(true)
+                .overlay {
+                    TrailingMenuButton(
+                        menuTitle: String(localized: "PlanFormSheet.subjectPickerTitle"),
+                        options: subjectMenuOptions,
+                        accessibilityLabel: String(localized: "PlanFormSheet.subjectPickerTitle"),
+                        accessibilityValue: selectedSubject?.name ?? String(localized: "PlanFormSheet.noSubject"),
+                        onSelect: { store.send(.subjectSelected($0)) }
+                    )
+                }
+            }
+        }
+    }
+
     private var selectedSubject: Subject? {
         store.state.availableSubjects.first { $0.id == store.state.subjectID }
     }

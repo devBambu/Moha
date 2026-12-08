@@ -125,7 +125,7 @@ extension PlanFormSheet {
                     } label: {
                         Text(timePeriod.title)
                     }
-                    .buttonStyle(PlanFormChipStyle(isSelected: isSelected))
+                    .buttonStyle(SelectionChipButtonStyle(isSelected: isSelected))
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
@@ -236,7 +236,7 @@ extension PlanFormSheet {
                     } label: {
                         Text(priority.title)
                     }
-                    .buttonStyle(PlanFormChipStyle(isSelected: isSelected))
+                    .buttonStyle(SelectionChipButtonStyle(isSelected: isSelected))
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
@@ -271,20 +271,6 @@ extension PlanFormSheet {
                 minute: startTime.minute
             )
         ) ?? .now
-    }
-}
-
-private struct PlanFormChipStyle: ButtonStyle {
-    let isSelected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .fontWeight(isSelected ? .bold : .regular)
-            .foregroundStyle(isSelected ? .white : Color.primary)
-            .frame(minWidth: 44, minHeight: 44)
-            .padding(.horizontal, 8)
-            .background(isSelected ? Color.accentColor : Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 

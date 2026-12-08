@@ -82,10 +82,15 @@ struct PlanFormSheet: View {
         .presentationBackground(.white)
     }
 
+
+}
+
+//MARK: Plan Section
+extension PlanFormSheet {
     private var selectedSubject: Subject? {
         store.state.availableSubjects.first { $0.id == store.state.subjectID }
     }
-
+    
     private var subjectMenuOptions: [TrailingMenuButton<UUID?>.Option] {
         let noSubject = TrailingMenuButton<UUID?>.Option(
             value: nil,
@@ -101,13 +106,16 @@ struct PlanFormSheet: View {
         }
         return [noSubject] + subjects
     }
+}
 
+//MARK: timePeriod Section
+extension PlanFormSheet {
     private var timePeriodSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("PlanFormSheet.timePeriod")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-
+            
             HStack(spacing: 8) {
                 ForEach(PlanTimePeriod.allCases, id: \.self) { timePeriod in
                     let isSelected = store.state.timePeriod == timePeriod
@@ -128,7 +136,10 @@ struct PlanFormSheet: View {
             }
         }
     }
+}
 
+//MARK: startTime Section
+extension PlanFormSheet {
     private var startTimeSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("PlanFormSheet.time")
@@ -215,6 +226,30 @@ struct PlanFormSheet: View {
         .presentationCompactAdaptation(.popover)
     }
 
+    private var formattedTargetDate: String {
+        var style = Date.FormatStyle.dateTime.locale(locale)
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        return targetDate.startDate(in: calendar).formatted(style.month(.abbreviated).day())
+    }
+}
+
+//MARK: Helper
+extension PlanFormSheet {
+    private func timePeriodTitle(for timePeriod: PlanTimePeriod) -> String {
+        switch timePeriod {
+        case .morning:
+            String(localized: "PlanFormSheet.morning")
+        case .afternoon:
+            String(localized: "PlanFormSheet.afternoon")
+        case .evening:
+            String(localized: "PlanFormSheet.evening")
+        case .unspecified:
+            String(localized: "PlanFormSheet.unspecified")
+        }
+    }
+    
+    // datePicker 표시용 Date 타입 변환 메서드
     private func date(for startTime: PlanTime) -> Date {
         calendar.date(
             from: DateComponents(
@@ -232,26 +267,6 @@ struct PlanFormSheet: View {
         style.calendar = calendar
         style.timeZone = calendar.timeZone
         return date(for: startTime).formatted(style)
-    }
-
-    private func timePeriodTitle(for timePeriod: PlanTimePeriod) -> String {
-        switch timePeriod {
-        case .morning:
-            String(localized: "PlanFormSheet.morning")
-        case .afternoon:
-            String(localized: "PlanFormSheet.afternoon")
-        case .evening:
-            String(localized: "PlanFormSheet.evening")
-        case .unspecified:
-            String(localized: "PlanFormSheet.unspecified")
-        }
-    }
-
-    private var formattedTargetDate: String {
-        var style = Date.FormatStyle.dateTime.locale(locale)
-        style.calendar = calendar
-        style.timeZone = calendar.timeZone
-        return targetDate.startDate(in: calendar).formatted(style.month(.abbreviated).day())
     }
 }
 

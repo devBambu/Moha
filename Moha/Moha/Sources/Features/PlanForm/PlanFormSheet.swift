@@ -26,11 +26,12 @@ struct PlanFormSheet: View {
                             .foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 8) {
                             TextField(
-                                "PlanFormSheet.taskPlaceholder",
+                                "PlanFormSheet.task",
                                 text: Binding(
                                     get: { store.state.title },
                                     set: { store.send(.titleChanged($0)) }
-                                )
+                                ),
+                                prompt: Text("PlanFormSheet.taskPlaceholder").foregroundStyle(.secondary)
                             )
                             .padding(.horizontal, 12)
                             .frame(minHeight: 52)
@@ -260,8 +261,9 @@ extension PlanFormSheet {
                 .foregroundStyle(.secondary)
 
             TextField(
-                "PlanFormSheet.memoPlaceholder",
+                "PlanFormSheet.memo",
                 text: $memoInput,
+                prompt: Text("PlanFormSheet.memoPlaceholder").foregroundStyle(.secondary),
                 axis: .vertical
             )
             .lineLimit(1...)

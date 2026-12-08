@@ -46,6 +46,14 @@ enum PlanDateText {
                 .month(.wide)
         )
     }
+    
+    static func monthDay(for day: CalendarDay, locale: Locale, calendar: Calendar) -> String {
+        day.startDate(in: calendar).formatted(
+            dateTime(locale: locale, calendar: calendar)
+                .month(.abbreviated)
+                .day()
+        )
+    }
 }
 
 //MARK: PlanTime

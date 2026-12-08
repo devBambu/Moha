@@ -224,17 +224,14 @@ extension PlanFormSheet {
         }
         .presentationCompactAdaptation(.popover)
     }
-
-    private var formattedTargetDate: String {
-        var style = Date.FormatStyle.dateTime.locale(locale)
-        style.calendar = calendar
-        style.timeZone = calendar.timeZone
-        return targetDate.startDate(in: calendar).formatted(style.month(.abbreviated).day())
-    }
 }
 
 //MARK: Helper
 extension PlanFormSheet {
+    private var formattedTargetDate: String {
+        PlanDateText.monthDay(for: targetDate, locale: locale, calendar: calendar)
+    }
+    
     private var startTimeText: String? {
         store.state.startTime.map { time in
             PlanDateText.time(
@@ -256,13 +253,6 @@ extension PlanFormSheet {
                 minute: startTime.minute
             )
         ) ?? .now
-    }
-
-    private func formattedTime(_ startTime: PlanTime) -> String {
-        var style = Date.FormatStyle.dateTime.locale(locale).hour().minute()
-        style.calendar = calendar
-        style.timeZone = calendar.timeZone
-        return date(for: startTime).formatted(style)
     }
 }
 

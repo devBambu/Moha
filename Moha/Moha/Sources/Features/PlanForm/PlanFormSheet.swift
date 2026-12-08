@@ -29,6 +29,9 @@ struct PlanFormSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 24)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                addPlanButton
+            }
             .scrollIndicators(.hidden)
             .toolbar(.hidden, for: .navigationBar)
             .alert("PlanFormSheet.memoLimitAlertTitle", isPresented: $isMemoLimitAlertPresented) {
@@ -258,6 +261,25 @@ extension PlanFormSheet {
 }
 
 extension PlanFormSheet {
+    private var addPlanButton: some View {
+        Button {} label: {
+            Text("PlanFormSheet.addPlan")
+                .fontWeight(.bold)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(Color.accentColor)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .disabled(!store.state.canSubmit)
+        .opacity(store.state.canSubmit ? 1 : 0.5)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 12)
+        .background(.white)
+    }
+
     private var memoSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("PlanFormSheet.memo")

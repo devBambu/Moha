@@ -27,7 +27,7 @@ struct PlanFormSheet: View {
                     memoSection
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 24)
+                .padding(.top, 40)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 addPlanButton

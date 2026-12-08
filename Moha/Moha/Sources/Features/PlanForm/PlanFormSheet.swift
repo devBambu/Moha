@@ -18,7 +18,7 @@ struct PlanFormSheet: View {
     private static let addPlanButtonHeight: CGFloat = 50
     private static let addPlanButtonVerticalPadding: CGFloat = 12
     private static let memoBottomID = "memoBottom"
-    private static let scrollFadeHeight: CGFloat = 12
+    private static let scrollFadeHeight: CGFloat = 24
 
     let targetDate: CalendarDay
 

@@ -10,7 +10,7 @@ final class PlanFormStoreTests: XCTestCase {
         XCTAssertEqual(store.state.priority, .medium)
         XCTAssertNil(store.state.startTime)
         XCTAssertFalse(store.state.canSubmit)
-        XCTAssertTrue(store.state.availableSubjects.isEmpty)
+        XCTAssertTrue(store.state.availableProjects.isEmpty)
     }
 
     func testSelectingTimePeriodSetsDefaultStartTime() {
@@ -63,13 +63,13 @@ final class PlanFormStoreTests: XCTestCase {
 
     func testOtherActionsUpdateTheirFields() {
         let store = PlanFormStore()
-        let subject = Subject(name: "수학")
+        let project = Project(name: "모하")
 
-        store.send(.subjectSelected(subject.id))
+        store.send(.projectSelected(project.id))
         store.send(.prioritySelected(.high))
         store.send(.memoChanged("문제집 20쪽"))
 
-        XCTAssertEqual(store.state.subjectID, subject.id)
+        XCTAssertEqual(store.state.projectID, project.id)
         XCTAssertEqual(store.state.priority, .high)
         XCTAssertEqual(store.state.memo, "문제집 20쪽")
     }

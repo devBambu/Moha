@@ -4,8 +4,8 @@ nonisolated struct PlanFormState: Equatable, Sendable {
     static let memoCharacterLimit = 200
 
     var planTitle = ""
-    var subjectID: Subject.ID?
-    var availableSubjects: [Subject] = []
+    var projectID: Project.ID?
+    var availableProjects: [Project] = []
     var timePeriod = PlanTimePeriod.unspecified
     var startTime: PlanTime?
     var priority = PlanPriority.medium

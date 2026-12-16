@@ -145,10 +145,10 @@ extension PlanFormSheet {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 HStack {
-                    if let subject = selectedSubject {
-                        Text(verbatim: subject.name)
+                    if let project = selectedProject {
+                        Text(verbatim: project.name)
                     } else {
-                        Text("PlanFormSheet.subjectPlaceholder")
+                        Text("PlanFormSheet.projectPlaceholder")
                             .foregroundStyle(.secondary)
                     }
 
@@ -168,35 +168,35 @@ extension PlanFormSheet {
                 .accessibilityHidden(true)
                 .overlay {
                     TrailingMenuButton(
-                        menuTitle: String(localized: "PlanFormSheet.subjectPickerTitle"),
-                        options: subjectMenuOptions,
-                        accessibilityLabel: String(localized: "PlanFormSheet.subjectPickerTitle"),
-                        accessibilityValue: selectedSubject?.name ?? String(localized: "PlanFormSheet.noSubject"),
-                        onSelect: { store.send(.subjectSelected($0)) }
+                        menuTitle: String(localized: "PlanFormSheet.projectPickerTitle"),
+                        options: projectMenuOptions,
+                        accessibilityLabel: String(localized: "PlanFormSheet.projectPickerTitle"),
+                        accessibilityValue: selectedProject?.name ?? String(localized: "PlanFormSheet.noProject"),
+                        onSelect: { store.send(.projectSelected($0)) }
                     )
                 }
             }
         }
     }
 
-    private var selectedSubject: Subject? {
-        store.state.availableSubjects.first { $0.id == store.state.subjectID }
+    private var selectedProject: Project? {
+        store.state.availableProjects.first { $0.id == store.state.projectID }
     }
     
-    private var subjectMenuOptions: [TrailingMenuButton<UUID?>.Option] {
-        let noSubject = TrailingMenuButton<UUID?>.Option(
+    private var projectMenuOptions: [TrailingMenuButton<UUID?>.Option] {
+        let noProject = TrailingMenuButton<UUID?>.Option(
             value: nil,
-            title: String(localized: "PlanFormSheet.noSubject"),
-            isSelected: store.state.subjectID == nil
+            title: String(localized: "PlanFormSheet.noProject"),
+            isSelected: store.state.projectID == nil
         )
-        let subjects = store.state.availableSubjects.map { subject in
+        let projects = store.state.availableProjects.map { project in
             TrailingMenuButton<UUID?>.Option(
-                value: subject.id,
-                title: subject.name,
-                isSelected: store.state.subjectID == subject.id
+                value: project.id,
+                title: project.name,
+                isSelected: store.state.projectID == project.id
             )
         }
-        return [noSubject] + subjects
+        return [noProject] + projects
     }
 }
 

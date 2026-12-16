@@ -73,7 +73,7 @@
         }
       }
     },
-    "PlanFormSheet.noSubject" : {
+    "PlanFormSheet.noProject" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -89,34 +89,34 @@
         }
       }
     },
-    "PlanFormSheet.subjectPickerTitle" : {
+    "PlanFormSheet.projectPickerTitle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select Subject"
+            "value" : "Select Project"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "과목 선택"
+            "value" : "프로젝트 선택"
           }
         }
       }
     },
-    "PlanFormSheet.subjectPlaceholder" : {
+    "PlanFormSheet.projectPlaceholder" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select Subject"
+            "value" : "Select Project"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "과목 선택"
+            "value" : "프로젝트 선택"
           }
         }
       }

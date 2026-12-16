@@ -9,8 +9,8 @@ final class PlanFormStore {
         switch action {
         case let .planTitleChanged(planTitle):
             state.planTitle = planTitle
-        case let .subjectSelected(subjectID):
-            state.subjectID = subjectID
+        case let .projectSelected(projectID):
+            state.projectID = projectID
         case let .timePeriodSelected(timePeriod):
             state.timePeriod = timePeriod
             state.startTime = timePeriod.defaultStartTime

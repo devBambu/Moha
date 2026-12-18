@@ -1,5 +1,8 @@
 # 모하 (Moha)
 
+<p align=center><img width="600" alt="자산 1" src="https://github.com/user-attachments/assets/9fd64c8c-6cde-4486-8ea5-e551d1704654" /></p>
+
+
 > 오늘 뭐 하지? → **모하**
 
 **모하**는 혼자 일하는 사람을 위한 iOS 업무 관리 앱입니다.
@@ -17,7 +20,7 @@
 - **기록**: 완료 / 부분 완료 / 미완료(O / △ / X)와 실제 작업 시간, 미완료 사유를 가볍게 남깁니다.
 - **개선**: 쌓인 기록을 요일·시간대별로 분석해 다음 계획에 반영할 수 있도록 리포트로 보여줍니다.
 
-## 현재 구현된 기능
+## 기능
 
 ### 탭 구조
 - 계획 / 리포트 / 설정 3개 탭과 탭별 독립 내비게이션 스택
@@ -64,14 +67,10 @@ MVP 이후에는 **음성 입력 → 실행 지원 알림 → AI 코칭** 순서
 | Language | Swift |
 | UI | SwiftUI |
 | Architecture | MVI (State · Action · Store) |
-| State Management | Observation (`@Observable`) |
-| Concurrency | Swift Concurrency (async/await, AsyncSequence) |
 | Persistence | SwiftData |
 | Sync (예정) | iCloud (CloudKit) |
 | Widget (예정) | WidgetKit |
 | Minimum Target | iOS 17.0 |
-
-외부 라이브러리 없이 Apple 기본 프레임워크만 사용합니다.
 
 ## 아키텍처
 
@@ -83,7 +82,7 @@ View ──send(Action)──▶ Store ──update──▶ State ──render�
 
 - **State**: 화면을 그리는 데 필요한 최소한의 값
 - **Action**: 사용자 입력과 시스템 이벤트를 "무슨 일이 일어났는지"로 표현
-- **Store**: `@MainActor @Observable` 객체로, Action을 받아 State를 변경하고 부수 효과를 조율
+- **Store**: Action을 받아 State를 변경하고 부수 효과를 조율
 
 View는 Store에 Action만 보내고, 비즈니스 로직은 Store에 둡니다.
 기능마다 Store를 따로 두어 책임 범위를 나눕니다. (예: `PlanStore`, `PlanFormStore`)
@@ -118,7 +117,6 @@ Moha/Sources
 
 ### iCloud 동기화를 고려한 모델
 `Plan` 모델은 CloudKit 동기화 조건에 맞춰 모든 속성에 기본값을 두거나 옵셔널로 선언합니다.
-enum 값은 raw value 문자열로 저장해 저장 형식과 `#Predicate` 호환성을 안정적으로 유지합니다.
 
 ## Status
 

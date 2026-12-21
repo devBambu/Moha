@@ -5,6 +5,24 @@ import Observation
 final class PlanFormStore {
     private(set) var state = PlanFormState()
 
+    func makeDraft() -> PlanDraft? {
+        guard state.canSubmit else {
+            return nil
+        }
+
+        let memo = state.memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? nil
+            : state.memo
+
+        return PlanDraft(
+            title: state.planTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+            timePeriod: state.timePeriod,
+            startTime: state.startTime,
+            priority: state.priority,
+            memo: memo
+        )
+    }
+
     func send(_ action: PlanFormAction) {
         switch action {
         case let .planTitleChanged(planTitle):

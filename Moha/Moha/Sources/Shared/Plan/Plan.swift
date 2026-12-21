@@ -9,15 +9,15 @@ final class Plan {
     var dayMonth: Int = 0
     var dayDay: Int = 0
     // enum은 raw value로 저장해 저장 형식과 Predicate 호환성을 안정적으로 유지한다.
-    var timePeriodRawValue: String = "unspecified"
+    var timePeriodRawValue: String = PlanTimePeriod.unspecified.rawValue
     var startHour: Int?
     var startMinute: Int?
-    var priorityRawValue: String = "medium"
+    var priorityRawValue: String = PlanPriority.medium.rawValue
     var memo: String?
     var createdAt: Date = Date.now
 
     init(
-        day: CalendarDay,
+        planDate: CalendarDay,
         title: String,
         timePeriod: PlanTimePeriod = .unspecified,
         startTime: PlanTime? = nil,
@@ -26,9 +26,9 @@ final class Plan {
         createdAt: Date = .now
     ) {
         self.title = title
-        dayYear = day.year
-        dayMonth = day.month
-        dayDay = day.day
+        dayYear = planDate.year
+        dayMonth = planDate.month
+        dayDay = planDate.day
         timePeriodRawValue = timePeriod.rawValue
         startHour = startTime?.hour
         startMinute = startTime?.minute
@@ -37,7 +37,7 @@ final class Plan {
         self.createdAt = createdAt
     }
 
-    var day: CalendarDay {
+    var planDate: CalendarDay {
         CalendarDay(year: dayYear, month: dayMonth, day: dayDay)
     }
 

@@ -9,7 +9,7 @@ final class PlanPersistenceTests: XCTestCase {
         let context = ModelContext(container)
         let createdAt = Date(timeIntervalSince1970: 1_700_000_000)
         let plan = Plan(
-            day: CalendarDay(year: 2026, month: 7, day: 31),
+            planDate: CalendarDay(year: 2026, month: 7, day: 31),
             title: "수학 문제 풀이",
             timePeriod: .evening,
             startTime: PlanTime(hour: 19, minute: 30),
@@ -26,7 +26,7 @@ final class PlanPersistenceTests: XCTestCase {
 
         XCTAssertEqual(fetchedPlan.id, plan.id)
         XCTAssertEqual(fetchedPlan.title, "수학 문제 풀이")
-        XCTAssertEqual(fetchedPlan.day, CalendarDay(year: 2026, month: 7, day: 31))
+        XCTAssertEqual(fetchedPlan.planDate, CalendarDay(year: 2026, month: 7, day: 31))
         XCTAssertEqual(fetchedPlan.timePeriodRawValue, PlanTimePeriod.evening.rawValue)
         XCTAssertEqual(fetchedPlan.timePeriod, .evening)
         XCTAssertEqual(fetchedPlan.startHour, 19)
@@ -41,7 +41,7 @@ final class PlanPersistenceTests: XCTestCase {
     func testPlanWithoutStartTimePersistsNilComponents() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        context.insert(Plan(day: CalendarDay(year: 2026, month: 7, day: 31), title: "읽기"))
+        context.insert(Plan(planDate: CalendarDay(year: 2026, month: 7, day: 31), title: "읽기"))
         try context.save()
 
         let fetchedPlan = try XCTUnwrap(

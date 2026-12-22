@@ -23,7 +23,7 @@ final class PlanStore {
     }
 
     var totalPlanCount: Int {
-        0
+        state.selectedDatePlanCount
     }
 
     init(modelContext: ModelContext, now: Date = .now, calendar: Calendar = .current) {

@@ -1,11 +1,13 @@
 import Foundation
 import Observation
+import SwiftData
 
 @MainActor
 @Observable
 final class PlanStore {
     private(set) var state: PlanState
 
+    private let modelContext: ModelContext
     private var calendar: Calendar
 
     var visibleDates: [CalendarDay] {
@@ -24,7 +26,8 @@ final class PlanStore {
         0
     }
 
-    init(now: Date = .now, calendar: Calendar = .current) {
+    init(modelContext: ModelContext, now: Date = .now, calendar: Calendar = .current) {
+        self.modelContext = modelContext
         self.calendar = calendar
         let today = CalendarDay(now, calendar: calendar)
         state = PlanState(
@@ -33,6 +36,7 @@ final class PlanStore {
             windowAnchorDate: today,
             addPlanTargetDate: nil
         )
+        refreshPlanCount()
     }
 
     func send(_ action: PlanAction) {
@@ -57,6 +61,7 @@ final class PlanStore {
 extension PlanStore {
     private func select(_ date: CalendarDay) {
         state.selectedDate = date
+        refreshPlanCount()
 
         guard !visibleDates.contains(date) else {
             return
@@ -65,6 +70,23 @@ extension PlanStore {
         state.windowAnchorDate = date
     }
     
+    private func refreshPlanCount() {
+        let year = state.selectedDate.year
+        let month = state.selectedDate.month
+        let day = state.selectedDate.day
+        let descriptor = FetchDescriptor<PlanPayload>(predicate: #Predicate {
+            $0.dayYear == year && $0.dayMonth == month && $0.dayDay == day
+        })
+
+        do {
+            state.selectedDatePlanCount = try modelContext.fetchCount(descriptor)
+            state.isPlanCountLoadFailed = false
+        } catch {
+            state.selectedDatePlanCount = 0
+            state.isPlanCountLoadFailed = true
+        }
+    }
+
     private func refreshToday(now: Date, calendar: Calendar) {
         self.calendar = calendar
         state.today = CalendarDay(now, calendar: calendar)

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct PlanView: View {
     @Environment(\.locale) private var locale
@@ -14,9 +15,13 @@ struct PlanView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var isCalendarPresented: Bool = false
-    @State private var store = PlanStore()
+    @State private var store: PlanStore
     @State private var scrolledDate: CalendarDay? // 날짜 스트립 스크롤의 가운데 날짜
     
+    init(modelContext: ModelContext) {
+        _store = State(initialValue: PlanStore(modelContext: modelContext))
+    }
+
     var body: some View {
         VStack(spacing: 16) {
             header
@@ -305,5 +310,10 @@ private extension PlanView {
 
 //MARK: - PlanView Preview
 #Preview {
-    PlanView()
+    let container = try! ModelContainer(
+        for: PlanPayload.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+    PlanView(modelContext: container.mainContext)
+        .modelContainer(container)
 }

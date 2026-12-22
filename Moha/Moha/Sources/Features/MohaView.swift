@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct MohaView: View {
     @State private var router = MainRouter()
@@ -52,4 +53,5 @@ enum TabItem {
 //MARK: - MohaView Preview
 #Preview {
     MohaView()
+        .modelContainer(for: PlanPayload.self, inMemory: true)
 }

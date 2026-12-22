@@ -19,10 +19,6 @@ enum DateTextFormatter {
         )
     }
 
-    static func dayNumber(for day: CalendarDay) -> String {
-        String(day.day)
-    }
-
     static func selectedDate(for day: CalendarDay, locale: Locale, calendar: Calendar) -> String {
         let date = day.startDate(in: calendar)
 

@@ -7,4 +7,5 @@ struct PlanState {
     var addPlanTargetDate: CalendarDay?
     var selectedDatePlanCount = 0
     var isPlanCountLoadFailed = false
+    var isSaveFailed = false
 }

@@ -262,7 +262,18 @@ private extension PlanView {
     @ViewBuilder
     var addPlanSheet: some View {
         if let targetDate = store.state.addPlanTargetDate {
-            PlanFormSheet(targetDate: targetDate)
+            PlanFormSheet(
+                isSaveFailed: Binding(
+                    get: { store.state.isSaveFailed },
+                    set: { isPresented in
+                        if !isPresented {
+                            store.send(.saveFailureAlertDismissed)
+                        }
+                    }
+                ),
+                targetDate: targetDate,
+                onSubmit: { store.send(.addPlan($0)) }
+            )
         }
     }
 

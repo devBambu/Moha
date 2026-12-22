@@ -46,9 +46,15 @@ final class PlanStore {
         case .selectToday:
             select(state.today)
         case .addPlanButtonTapped:
+            state.isSaveFailed = false
             state.addPlanTargetDate = state.selectedDate
+        case let .addPlan(plan):
+            addPlan(plan)
+        case .saveFailureAlertDismissed:
+            state.isSaveFailed = false
         case .addPlanSheetDismissed:
             state.addPlanTargetDate = nil
+            state.isSaveFailed = false
         case let .appBecameActive(now, calendar),
              let .dayChanged(now, calendar):
             // selectedDate·windowAnchorDate는 시간대와 무관한 날짜라 그대로 두고, 오늘만 새 시간대 기준으로 다시 계산
@@ -59,6 +65,26 @@ final class PlanStore {
 
 // Action
 extension PlanStore {
+    private func addPlan(_ plan: Plan) {
+        guard let targetDate = state.addPlanTargetDate else {
+            return
+        }
+
+        var plan = plan
+        plan.planDate = targetDate
+        modelContext.insert(PlanPayload(plan: plan))
+
+        do {
+            try modelContext.save()
+            state.isSaveFailed = false
+            state.addPlanTargetDate = nil
+            refreshPlanCount()
+        } catch {
+            modelContext.rollback()
+            state.isSaveFailed = true
+        }
+    }
+
     private func select(_ date: CalendarDay) {
         state.selectedDate = date
         refreshPlanCount()

@@ -175,4 +175,50 @@ final class PlanStoreTests: XCTestCase {
         }
     }
 
+
+    func testSavingPlanPersistsAndClosesSheet() throws {
+        let context = try PlanTestSupport.makeContext()
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let planDate = CalendarDay(year: 2026, month: 7, day: 31)
+        let store = PlanStore(modelContext: context, now: planDate.startDate(in: calendar), calendar: calendar)
+        let plan = Plan(planDate: planDate, title: "작업", timePeriod: .morning, startTime: PlanTime(hour: 8, minute: 30))
+        store.send(.addPlanButtonTapped)
+
+        store.send(.addPlan(plan))
+
+        let saved = try XCTUnwrap(ModelContext(context.container).fetch(FetchDescriptor<PlanPayload>()).first)
+        XCTAssertEqual(saved.toPlan(), plan)
+        XCTAssertNil(store.state.addPlanTargetDate)
+        XCTAssertFalse(store.state.isSaveFailed)
+        XCTAssertEqual(store.state.selectedDatePlanCount, 1)
+    }
+
+    func testSaveFailureRollsBackAndKeepsSheetOpen() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("plans.store")
+        do {
+            let configuration = ModelConfiguration(url: url, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: PlanPayload.self, configurations: configuration)
+            try container.mainContext.save()
+        }
+        let configuration = ModelConfiguration(url: url, allowsSave: false, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: PlanPayload.self, configurations: configuration)
+        let context = ModelContext(container)
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let planDate = CalendarDay(year: 2026, month: 7, day: 31)
+        let store = PlanStore(modelContext: context, now: planDate.startDate(in: calendar), calendar: calendar)
+        store.send(.addPlanButtonTapped)
+
+        store.send(.addPlan(Plan(planDate: planDate, title: "작업")))
+
+        XCTAssertTrue(store.state.isSaveFailed)
+        XCTAssertEqual(store.state.addPlanTargetDate, planDate)
+        XCTAssertFalse(context.hasChanges)
+        let savedPlans = try ModelContext(container).fetch(FetchDescriptor<PlanPayload>())
+        XCTAssertTrue(savedPlans.isEmpty)
+        XCTAssertEqual(store.state.selectedDatePlanCount, 0)
+    }
+
 }

@@ -20,7 +20,10 @@ struct PlanFormSheet: View {
     private static let memoBottomID = "memoBottom"
     private static let scrollFadeHeight: CGFloat = 24
 
+    @Binding var isSaveFailed: Bool
+
     let targetDate: CalendarDay
+    let onSubmit: (Plan) -> Void
 
     var body: some View {
         let fadeHeight = Self.scrollFadeHeight
@@ -110,6 +113,9 @@ struct PlanFormSheet: View {
             } message: {
                 Text("PlanFormSheet.memoLimitAlertMessage")
             }
+        }
+        .alert("PlanFormSheet.saveFailed", isPresented: $isSaveFailed) {
+            Button("PlanFormSheet.done", role: .cancel) {}
         }
         .presentationDragIndicator(.visible)
         .presentationBackground(.white)
@@ -337,7 +343,11 @@ extension PlanFormSheet {
 
 extension PlanFormSheet {
     private var addPlanButton: some View {
-        Button {} label: {
+        Button {
+            if let plan = store.makePlan(planDate: targetDate) {
+                onSubmit(plan)
+            }
+        } label: {
             Text("PlanFormSheet.addPlan")
                 .fontWeight(.bold)
                 .foregroundStyle(.white)
@@ -421,5 +431,5 @@ extension PlanFormSheet {
 }
 
 #Preview {
-    PlanFormSheet(targetDate: CalendarDay(year: 2026, month: 7, day: 31))
+    PlanFormSheet(isSaveFailed: .constant(false), targetDate: CalendarDay(year: 2026, month: 7, day: 31), onSubmit: { _ in })
 }

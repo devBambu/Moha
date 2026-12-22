@@ -290,7 +290,7 @@ private extension PlanView {
                     .fontWeight(.regular)
                     .foregroundStyle(isSelected ? .white : .secondary)
 
-                Text(DateTextFormatter.day(for: date, locale: locale, calendar: calendar))
+                Text(DateTextFormatter.dayNumber(for: date))
                     .font(.footnote)
                     .fontWeight(.medium)
                     .foregroundStyle(isSelected ? .white : .primary)

@@ -17,23 +17,20 @@ final class PlanPersistenceTests: XCTestCase {
             memo: "오답 문제 다시 보기",
             createdAt: createdAt
         )
-        context.insert(plan)
+        context.insert(PlanPayload(plan: plan))
         try context.save()
 
         let fetchedPlan = try XCTUnwrap(
-            ModelContext(container).fetch(FetchDescriptor<Plan>()).first
+            ModelContext(container).fetch(FetchDescriptor<PlanPayload>()).first
         )
 
         XCTAssertEqual(fetchedPlan.id, plan.id)
         XCTAssertEqual(fetchedPlan.title, "수학 문제 풀이")
-        XCTAssertEqual(fetchedPlan.planDate, CalendarDay(year: 2026, month: 7, day: 31))
+        XCTAssertEqual(fetchedPlan.toPlan(), plan)
         XCTAssertEqual(fetchedPlan.timePeriodRawValue, PlanTimePeriod.evening.rawValue)
-        XCTAssertEqual(fetchedPlan.timePeriod, .evening)
         XCTAssertEqual(fetchedPlan.startHour, 19)
         XCTAssertEqual(fetchedPlan.startMinute, 30)
-        XCTAssertEqual(fetchedPlan.startTime, PlanTime(hour: 19, minute: 30))
         XCTAssertEqual(fetchedPlan.priorityRawValue, PlanPriority.high.rawValue)
-        XCTAssertEqual(fetchedPlan.priority, .high)
         XCTAssertEqual(fetchedPlan.memo, "오답 문제 다시 보기")
         XCTAssertEqual(fetchedPlan.createdAt, createdAt)
     }
@@ -41,20 +38,20 @@ final class PlanPersistenceTests: XCTestCase {
     func testPlanWithoutStartTimePersistsNilComponents() throws {
         let container = try makeContainer()
         let context = ModelContext(container)
-        context.insert(Plan(planDate: CalendarDay(year: 2026, month: 7, day: 31), title: "읽기"))
+        context.insert(PlanPayload(plan: Plan(planDate: CalendarDay(year: 2026, month: 7, day: 31), title: "읽기")))
         try context.save()
 
         let fetchedPlan = try XCTUnwrap(
-            ModelContext(container).fetch(FetchDescriptor<Plan>()).first
+            ModelContext(container).fetch(FetchDescriptor<PlanPayload>()).first
         )
 
         XCTAssertNil(fetchedPlan.startHour)
         XCTAssertNil(fetchedPlan.startMinute)
-        XCTAssertNil(fetchedPlan.startTime)
+        XCTAssertNil(fetchedPlan.toPlan().startTime)
     }
 
     private func makeContainer() throws -> ModelContainer {
-        let schema = Schema([Plan.self])
+        let schema = Schema([PlanPayload.self])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         return try ModelContainer(for: schema, configurations: [configuration])
     }

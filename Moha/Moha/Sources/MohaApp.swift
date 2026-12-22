@@ -12,7 +12,7 @@ import SwiftData
 struct MohaApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Plan.self,
+            PlanPayload.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

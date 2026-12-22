@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 @MainActor
@@ -5,7 +6,7 @@ import Observation
 final class PlanFormStore {
     private(set) var state = PlanFormState()
 
-    func makeDraft() -> PlanDraft? {
+    func makePlan(planDate: CalendarDay) -> Plan? {
         guard state.canSubmit else {
             return nil
         }
@@ -14,7 +15,8 @@ final class PlanFormStore {
             ? nil
             : state.memo
 
-        return PlanDraft(
+        return Plan(
+            planDate: planDate,
             title: state.planTitle.trimmingCharacters(in: .whitespacesAndNewlines),
             timePeriod: state.timePeriod,
             startTime: state.startTime,

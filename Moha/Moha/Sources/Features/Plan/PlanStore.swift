@@ -9,7 +9,6 @@ final class PlanStore {
 
     private let modelContext: ModelContext
     private var calendar: Calendar
-    private let fetchPlanCount: (FetchDescriptor<PlanPayload>) throws -> Int
     @ObservationIgnored private(set) var planCountLoadTask: Task<Void, Never>?
 
     var visibleDates: [CalendarDay] {
@@ -28,11 +27,9 @@ final class PlanStore {
         state.selectedDatePlanCount
     }
 
-    init(modelContext: ModelContext, now: Date = .now, calendar: Calendar = .current,
-         fetchPlanCount: ((FetchDescriptor<PlanPayload>) throws -> Int)? = nil) {
+    init(modelContext: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         self.modelContext = modelContext
         self.calendar = calendar
-        self.fetchPlanCount = fetchPlanCount ?? { try modelContext.fetchCount($0) }
         let today = CalendarDay(now, calendar: calendar)
         state = PlanState(
             today: today,
@@ -123,7 +120,7 @@ extension PlanStore {
 
                 guard !Task.isCancelled, let self else { return }
                 do {
-                    self.state.selectedDatePlanCount = try self.fetchPlanCount(descriptor)
+                    self.state.selectedDatePlanCount = try self.modelContext.fetchCount(descriptor)
                     return
                 } catch {
                     if attempt == 3 {

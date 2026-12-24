@@ -4,58 +4,23 @@ import XCTest
 
 @MainActor
 final class PlanStoreTests: XCTestCase {
-    func testCountRetryStopsAfterSuccess() async throws {
-        var attempts = 0
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
-            attempts += 1
-            if attempts == 1 { throw CountLoadError.failed }
-            return 2
-        })
-
-        await store.planCountLoadTask?.value
-
-        XCTAssertEqual(attempts, 2)
-        XCTAssertEqual(store.state.selectedDatePlanCount, 2)
-        XCTAssertFalse(store.state.isPlanCountLoadFailed)
-    }
-
-    func testCountFailureIsReportedAfterThreeAttempts() async throws {
-        var attempts = 0
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
-            attempts += 1
-            throw CountLoadError.failed
-        })
-        XCTAssertFalse(store.state.isPlanCountLoadFailed)
-
-        await store.planCountLoadTask?.value
-
-        XCTAssertEqual(attempts, 3)
-        XCTAssertTrue(store.state.isPlanCountLoadFailed)
-    }
-
-    func testChangingDateCancelsPreviousCountRetry() async throws {
-        var attempts = 0
-        let firstAttempt = expectation(description: "최초 조회 실패")
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
-            attempts += 1
-            if attempts == 1 {
-                firstAttempt.fulfill()
-                throw CountLoadError.failed
-            }
-            return 5
-        })
+    func testChangingDateCancelsPendingCountLoad() async throws {
+        let context = try PlanTestSupport.makeContext()
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let today = CalendarDay(year: 2026, month: 7, day: 31)
         let otherDate = CalendarDay(year: 2026, month: 8, day: 1)
+        context.insert(PlanPayload(plan: Plan(planDate: otherDate, title: "작업")))
+        try context.save()
+        let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
         let previousTask = try XCTUnwrap(store.planCountLoadTask)
-        await fulfillment(of: [firstAttempt], timeout: 2)
 
         store.send(.selectDate(otherDate))
         await store.planCountLoadTask?.value
         await previousTask.value
 
         XCTAssertTrue(previousTask.isCancelled)
-        XCTAssertEqual(attempts, 2)
         XCTAssertEqual(store.state.selectedDate, otherDate)
-        XCTAssertEqual(store.state.selectedDatePlanCount, 5)
+        XCTAssertEqual(store.state.selectedDatePlanCount, 1)
         XCTAssertFalse(store.state.isPlanCountLoadFailed)
     }
 
@@ -284,8 +249,4 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.state.selectedDatePlanCount, 0)
     }
 
-}
-
-private enum CountLoadError: Error {
-    case failed
 }

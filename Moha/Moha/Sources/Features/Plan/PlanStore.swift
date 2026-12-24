@@ -1,12 +1,20 @@
+import Combine
 import Foundation
 import Observation
+import SwiftData
 
 @MainActor
 @Observable
 final class PlanStore {
+    private static let plansDidChange = Notification.Name("Moha.plansDidChange")
+    private static let changedDateKey = "planDate"
+
     private(set) var state: PlanState
 
+    private let modelContext: ModelContext
     private var calendar: Calendar
+    @ObservationIgnored private var planChangeSubscription: AnyCancellable?
+    @ObservationIgnored private(set) var planCountLoadTask: Task<Void, Never>?
 
     var visibleDates: [CalendarDay] {
         DateWindow.weekDates(around: state.windowAnchorDate, calendar: calendar)
@@ -16,10 +24,32 @@ final class PlanStore {
         isToday(state.selectedDate)
     }
 
-    init(now: Date = .now, calendar: Calendar = .current) {
+    var completedPlanCount: Int {
+        0
+    }
+
+    var totalPlanCount: Int {
+        state.selectedDatePlanCount
+    }
+
+    init(modelContext: ModelContext, now: Date = .now, calendar: Calendar = .current) {
+        self.modelContext = modelContext
         self.calendar = calendar
         let today = CalendarDay(now, calendar: calendar)
-        state = PlanState(today: today, selectedDate: today, windowAnchorDate: today)
+        state = PlanState(
+            today: today,
+            selectedDate: today,
+            windowAnchorDate: today,
+            addPlanTargetDate: nil
+        )
+        refreshPlanCount()
+        planChangeSubscription = NotificationCenter.default
+            .publisher(for: Self.plansDidChange, object: modelContext.container)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                guard let date = notification.userInfo?[Self.changedDateKey] as? CalendarDay else { return }
+                self?.send(.plansUpdated(on: date))
+            }
     }
 
     func send(_ action: PlanAction) {
@@ -28,6 +58,20 @@ final class PlanStore {
             select(date)
         case .selectToday:
             select(state.today)
+        case .addPlanButtonTapped:
+            state.isSaveFailed = false
+            state.addPlanTargetDate = state.selectedDate
+        case let .addPlan(plan):
+            addPlan(plan)
+        case let .plansUpdated(date):
+            if state.selectedDate == date {
+                refreshPlanCount()
+            }
+        case .saveFailureAlertDismissed:
+            state.isSaveFailed = false
+        case .addPlanSheetDismissed:
+            state.addPlanTargetDate = nil
+            state.isSaveFailed = false
         case let .appBecameActive(now, calendar),
              let .dayChanged(now, calendar):
             // selectedDate·windowAnchorDate는 시간대와 무관한 날짜라 그대로 두고, 오늘만 새 시간대 기준으로 다시 계산
@@ -38,8 +82,33 @@ final class PlanStore {
 
 // Action
 extension PlanStore {
+    private func addPlan(_ plan: Plan) {
+        guard let targetDate = state.addPlanTargetDate else {
+            return
+        }
+
+        var plan = plan
+        plan.planDate = targetDate
+        modelContext.insert(PlanPayload(plan: plan))
+
+        do {
+            try modelContext.save()
+            state.isSaveFailed = false
+            state.addPlanTargetDate = nil
+            NotificationCenter.default.post(
+                name: Self.plansDidChange,
+                object: modelContext.container,
+                userInfo: [Self.changedDateKey: plan.planDate]
+            )
+        } catch {
+            modelContext.rollback()
+            state.isSaveFailed = true
+        }
+    }
+
     private func select(_ date: CalendarDay) {
         state.selectedDate = date
+        refreshPlanCount()
 
         guard !visibleDates.contains(date) else {
             return
@@ -48,6 +117,41 @@ extension PlanStore {
         state.windowAnchorDate = date
     }
     
+    private func refreshPlanCount() {
+        planCountLoadTask?.cancel()
+        state.isPlanCountLoadFailed = false
+        let year = state.selectedDate.year
+        let month = state.selectedDate.month
+        let day = state.selectedDate.day
+        let descriptor = FetchDescriptor<PlanPayload>(predicate: #Predicate {
+            $0.dayYear == year && $0.dayMonth == month && $0.dayDay == day
+        })
+
+        // 최초 조회를 포함해 최대 3번 시도하며, 대기 중 날짜가 바뀌면 이전 작업을 취소한다.
+        planCountLoadTask = Task { [weak self] in
+            for attempt in 1...3 {
+                if attempt > 1 {
+                    do {
+                        try await Task.sleep(for: .milliseconds(250))
+                    } catch {
+                        return
+                    }
+                }
+
+                guard !Task.isCancelled, let self else { return }
+                do {
+                    self.state.selectedDatePlanCount = try self.modelContext.fetchCount(descriptor)
+                    return
+                } catch {
+                    if attempt == 3 {
+                        self.state.selectedDatePlanCount = 0
+                        self.state.isPlanCountLoadFailed = true
+                    }
+                }
+            }
+        }
+    }
+
     private func refreshToday(now: Date, calendar: Calendar) {
         self.calendar = calendar
         state.today = CalendarDay(now, calendar: calendar)

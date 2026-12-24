@@ -5,6 +5,7 @@ enum PlanAction {
     case selectToday
     case addPlanButtonTapped
     case addPlan(Plan)
+    case plansChanged(on: CalendarDay)
     case saveFailureAlertDismissed
     case addPlanSheetDismissed
     case appBecameActive(now: Date, calendar: Calendar)

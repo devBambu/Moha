@@ -6,11 +6,14 @@ import SwiftData
 @MainActor
 @Observable
 final class PlanStore {
+    private static let plansDidChange = Notification.Name("Moha.plansDidChange")
+    private static let changedDateKey = "planDate"
+
     private(set) var state: PlanState
 
     private let modelContext: ModelContext
     private var calendar: Calendar
-    @ObservationIgnored private var modelSaveSubscription: AnyCancellable?
+    @ObservationIgnored private var planChangeSubscription: AnyCancellable?
     @ObservationIgnored private(set) var planCountLoadTask: Task<Void, Never>?
 
     var visibleDates: [CalendarDay] {
@@ -40,14 +43,12 @@ final class PlanStore {
             addPlanTargetDate: nil
         )
         refreshPlanCount()
-        modelSaveSubscription = NotificationCenter.default.publisher(for: ModelContext.didSave)
+        planChangeSubscription = NotificationCenter.default
+            .publisher(for: Self.plansDidChange, object: modelContext.container)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] notification in
-                guard let self,
-                      let savedContext = notification.object as? ModelContext,
-                      savedContext.container === self.modelContext.container else { return }
-
-                self.refreshPlanCount()
+                guard let date = notification.userInfo?[Self.changedDateKey] as? CalendarDay else { return }
+                self?.send(.plansChanged(on: date))
             }
     }
 
@@ -62,6 +63,10 @@ final class PlanStore {
             state.addPlanTargetDate = state.selectedDate
         case let .addPlan(plan):
             addPlan(plan)
+        case let .plansChanged(date):
+            if state.selectedDate == date {
+                refreshPlanCount()
+            }
         case .saveFailureAlertDismissed:
             state.isSaveFailed = false
         case .addPlanSheetDismissed:
@@ -90,6 +95,11 @@ extension PlanStore {
             try modelContext.save()
             state.isSaveFailed = false
             state.addPlanTargetDate = nil
+            NotificationCenter.default.post(
+                name: Self.plansDidChange,
+                object: modelContext.container,
+                userInfo: [Self.changedDateKey: plan.planDate]
+            )
         } catch {
             modelContext.rollback()
             state.isSaveFailed = true

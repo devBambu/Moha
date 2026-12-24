@@ -223,10 +223,11 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.state.selectedDatePlanCount, 1)
     }
 
-    func testSavingInOneStoreRefreshesAnotherStoreInTheSameContainer() async throws {
+    func testSavingRefreshesAnotherStoreOnlyIfItShowsTheChangedDate() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let date = CalendarDay(year: 2026, month: 7, day: 31)
+        let otherDate = CalendarDay(year: 2026, month: 8, day: 1)
         let now = date.startDate(in: calendar)
         let firstStore = PlanStore(modelContext: context, now: now, calendar: calendar)
         let secondStore = PlanStore(
@@ -234,10 +235,18 @@ final class PlanStoreTests: XCTestCase {
             now: now,
             calendar: calendar
         )
+        let thirdStore = PlanStore(
+            modelContext: ModelContext(context.container),
+            now: otherDate.startDate(in: calendar),
+            calendar: calendar
+        )
         await firstStore.planCountLoadTask?.value
         await secondStore.planCountLoadTask?.value
+        await thirdStore.planCountLoadTask?.value
         XCTAssertEqual(secondStore.totalPlanCount, 0)
         let refresh = expectPlanCountRefresh(in: secondStore)
+        let unexpectedRefresh = expectPlanCountRefresh(in: thirdStore)
+        unexpectedRefresh.isInverted = true
 
         firstStore.send(.addPlanButtonTapped)
         firstStore.send(.addPlan(Plan(planDate: date, title: "작업")))
@@ -246,6 +255,9 @@ final class PlanStoreTests: XCTestCase {
         await secondStore.planCountLoadTask?.value
         XCTAssertEqual(secondStore.state.selectedDate, date)
         XCTAssertEqual(secondStore.totalPlanCount, 1)
+        await fulfillment(of: [unexpectedRefresh], timeout: 0.25)
+        XCTAssertEqual(thirdStore.state.selectedDate, otherDate)
+        XCTAssertEqual(thirdStore.totalPlanCount, 0)
     }
 
     func testSaveFailureRollsBackAndKeepsSheetOpen() async throws {

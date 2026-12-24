@@ -4,6 +4,58 @@ import XCTest
 
 @MainActor
 final class PlanStoreTests: XCTestCase {
+    func testCountRetryStopsAfterSuccess() async throws {
+        var attempts = 0
+        let loaded = expectation(description: "재시도 성공")
+        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
+            attempts += 1
+            if attempts == 1 { throw CountLoadError.failed }
+            loaded.fulfill()
+            return 2
+        })
+
+        await fulfillment(of: [loaded], timeout: 2)
+        try await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(attempts, 2)
+        XCTAssertEqual(store.state.selectedDatePlanCount, 2)
+        XCTAssertFalse(store.state.isPlanCountLoadFailed)
+    }
+
+    func testCountFailureIsReportedAfterThreeAttempts() async throws {
+        var attempts = 0
+        let exhausted = expectation(description: "조회 3회 실패")
+        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
+            attempts += 1
+            if attempts == 3 { exhausted.fulfill() }
+            throw CountLoadError.failed
+        })
+        XCTAssertFalse(store.state.isPlanCountLoadFailed)
+
+        await fulfillment(of: [exhausted], timeout: 2)
+
+        XCTAssertEqual(attempts, 3)
+        XCTAssertTrue(store.state.isPlanCountLoadFailed)
+    }
+
+    func testChangingDateCancelsPreviousCountRetry() async throws {
+        var attempts = 0
+        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
+            attempts += 1
+            if attempts == 1 { throw CountLoadError.failed }
+            return 5
+        })
+        let otherDate = CalendarDay(year: 2026, month: 8, day: 1)
+
+        store.send(.selectDate(otherDate))
+        try await Task.sleep(for: .milliseconds(600))
+
+        XCTAssertEqual(attempts, 2)
+        XCTAssertEqual(store.state.selectedDate, otherDate)
+        XCTAssertEqual(store.state.selectedDatePlanCount, 5)
+        XCTAssertFalse(store.state.isPlanCountLoadFailed)
+    }
+
     func testInitialStateSelectsTodayInProvidedTimeZone() throws {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let utcCalendar = DateTestSupport.calendar(in: "UTC")
@@ -221,4 +273,8 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.state.selectedDatePlanCount, 0)
     }
 
+}
+
+private enum CountLoadError: Error {
+    case failed
 }

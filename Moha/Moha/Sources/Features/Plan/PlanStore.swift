@@ -10,7 +10,7 @@ final class PlanStore {
     private let modelContext: ModelContext
     private var calendar: Calendar
     private let fetchPlanCount: (FetchDescriptor<PlanPayload>) throws -> Int
-    @ObservationIgnored private var planCountLoadTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var planCountLoadTask: Task<Void, Never>?
 
     var visibleDates: [CalendarDay] {
         DateWindow.weekDates(around: state.windowAnchorDate, calendar: calendar)
@@ -102,7 +102,6 @@ extension PlanStore {
     
     private func refreshPlanCount() {
         planCountLoadTask?.cancel()
-        planCountLoadTask = nil
         state.isPlanCountLoadFailed = false
         let year = state.selectedDate.year
         let month = state.selectedDate.month
@@ -111,35 +110,28 @@ extension PlanStore {
             $0.dayYear == year && $0.dayMonth == month && $0.dayDay == day
         })
 
-        if loadPlanCount(using: descriptor) {
-            return
-        }
-
         // 최초 조회를 포함해 최대 3번 시도하며, 대기 중 날짜가 바뀌면 이전 작업을 취소한다.
         planCountLoadTask = Task { [weak self] in
-            for attempt in 2...3 {
-                do {
-                    try await Task.sleep(for: .milliseconds(250))
-                } catch {
-                    return
+            for attempt in 1...3 {
+                if attempt > 1 {
+                    do {
+                        try await Task.sleep(for: .milliseconds(250))
+                    } catch {
+                        return
+                    }
                 }
+
                 guard !Task.isCancelled, let self else { return }
-                if self.loadPlanCount(using: descriptor) { return }
-                if attempt == 3 {
-                    self.state.selectedDatePlanCount = 0
-                    self.state.isPlanCountLoadFailed = true
+                do {
+                    self.state.selectedDatePlanCount = try self.fetchPlanCount(descriptor)
+                    return
+                } catch {
+                    if attempt == 3 {
+                        self.state.selectedDatePlanCount = 0
+                        self.state.isPlanCountLoadFailed = true
+                    }
                 }
             }
-        }
-    }
-
-    private func loadPlanCount(using descriptor: FetchDescriptor<PlanPayload>) -> Bool {
-        do {
-            state.selectedDatePlanCount = try fetchPlanCount(descriptor)
-            state.isPlanCountLoadFailed = false
-            return true
-        } catch {
-            return false
         }
     }
 

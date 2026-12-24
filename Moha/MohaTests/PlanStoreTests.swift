@@ -6,16 +6,13 @@ import XCTest
 final class PlanStoreTests: XCTestCase {
     func testCountRetryStopsAfterSuccess() async throws {
         var attempts = 0
-        let loaded = expectation(description: "재시도 성공")
         let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
             attempts += 1
             if attempts == 1 { throw CountLoadError.failed }
-            loaded.fulfill()
             return 2
         })
 
-        await fulfillment(of: [loaded], timeout: 2)
-        try await Task.sleep(for: .milliseconds(300))
+        await store.planCountLoadTask?.value
 
         XCTAssertEqual(attempts, 2)
         XCTAssertEqual(store.state.selectedDatePlanCount, 2)
@@ -24,15 +21,13 @@ final class PlanStoreTests: XCTestCase {
 
     func testCountFailureIsReportedAfterThreeAttempts() async throws {
         var attempts = 0
-        let exhausted = expectation(description: "조회 3회 실패")
         let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
             attempts += 1
-            if attempts == 3 { exhausted.fulfill() }
             throw CountLoadError.failed
         })
         XCTAssertFalse(store.state.isPlanCountLoadFailed)
 
-        await fulfillment(of: [exhausted], timeout: 2)
+        await store.planCountLoadTask?.value
 
         XCTAssertEqual(attempts, 3)
         XCTAssertTrue(store.state.isPlanCountLoadFailed)
@@ -40,16 +35,24 @@ final class PlanStoreTests: XCTestCase {
 
     func testChangingDateCancelsPreviousCountRetry() async throws {
         var attempts = 0
+        let firstAttempt = expectation(description: "최초 조회 실패")
         let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), fetchPlanCount: { _ in
             attempts += 1
-            if attempts == 1 { throw CountLoadError.failed }
+            if attempts == 1 {
+                firstAttempt.fulfill()
+                throw CountLoadError.failed
+            }
             return 5
         })
         let otherDate = CalendarDay(year: 2026, month: 8, day: 1)
+        let previousTask = try XCTUnwrap(store.planCountLoadTask)
+        await fulfillment(of: [firstAttempt], timeout: 2)
 
         store.send(.selectDate(otherDate))
-        try await Task.sleep(for: .milliseconds(600))
+        await store.planCountLoadTask?.value
+        await previousTask.value
 
+        XCTAssertTrue(previousTask.isCancelled)
         XCTAssertEqual(attempts, 2)
         XCTAssertEqual(store.state.selectedDate, otherDate)
         XCTAssertEqual(store.state.selectedDatePlanCount, 5)
@@ -179,7 +182,7 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(store.isSelectedDateToday)
     }
 
-    func testInitialCountMatchesAllDateComponents() throws {
+    func testInitialCountMatchesAllDateComponents() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = CalendarDay(year: 2026, month: 7, day: 31)
@@ -192,12 +195,13 @@ final class PlanStoreTests: XCTestCase {
         try context.save()
 
         let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
+        await store.planCountLoadTask?.value
 
         XCTAssertEqual(store.state.selectedDatePlanCount, 2)
         XCTAssertFalse(store.state.isPlanCountLoadFailed)
     }
 
-    func testSelectingDateAndTodayRefreshesCount() throws {
+    func testSelectingDateAndTodayRefreshesCount() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = CalendarDay(year: 2026, month: 7, day: 31)
@@ -205,16 +209,20 @@ final class PlanStoreTests: XCTestCase {
         context.insert(PlanPayload(plan: Plan(planDate: today, title: "오늘 작업")))
         try context.save()
         let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
+        await store.planCountLoadTask?.value
+        XCTAssertEqual(store.state.selectedDatePlanCount, 1)
 
         store.send(.selectDate(otherDate))
+        await store.planCountLoadTask?.value
         XCTAssertEqual(store.state.selectedDatePlanCount, 0)
 
         store.send(.selectToday)
+        await store.planCountLoadTask?.value
         XCTAssertEqual(store.state.selectedDatePlanCount, 1)
         XCTAssertFalse(store.state.isPlanCountLoadFailed)
     }
 
-    func testSamePlanDateHasSameCountAcrossTimeZones() throws {
+    func testSamePlanDateHasSameCountAcrossTimeZones() async throws {
         let context = try PlanTestSupport.makeContext()
         let date = CalendarDay(year: 2026, month: 7, day: 31)
         context.insert(PlanPayload(plan: Plan(planDate: date, title: "작업")))
@@ -223,12 +231,13 @@ final class PlanStoreTests: XCTestCase {
         for timeZone in ["Asia/Seoul", "UTC"] {
             let calendar = DateTestSupport.calendar(in: timeZone)
             let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+            await store.planCountLoadTask?.value
             XCTAssertEqual(store.state.selectedDatePlanCount, 1)
         }
     }
 
 
-    func testSavingPlanPersistsAndClosesSheet() throws {
+    func testSavingPlanPersistsAndClosesSheet() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let planDate = CalendarDay(year: 2026, month: 7, day: 31)
@@ -237,6 +246,7 @@ final class PlanStoreTests: XCTestCase {
         store.send(.addPlanButtonTapped)
 
         store.send(.addPlan(plan))
+        await store.planCountLoadTask?.value
 
         let saved = try XCTUnwrap(ModelContext(context.container).fetch(FetchDescriptor<PlanPayload>()).first)
         XCTAssertEqual(saved.toPlan(), plan)
@@ -245,7 +255,7 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.state.selectedDatePlanCount, 1)
     }
 
-    func testSaveFailureRollsBackAndKeepsSheetOpen() throws {
+    func testSaveFailureRollsBackAndKeepsSheetOpen() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -261,6 +271,7 @@ final class PlanStoreTests: XCTestCase {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let planDate = CalendarDay(year: 2026, month: 7, day: 31)
         let store = PlanStore(modelContext: context, now: planDate.startDate(in: calendar), calendar: calendar)
+        await store.planCountLoadTask?.value
         store.send(.addPlanButtonTapped)
 
         store.send(.addPlan(Plan(planDate: planDate, title: "작업")))

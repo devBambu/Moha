@@ -82,7 +82,7 @@ struct PlanFormSheet: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 40)
                     .padding(.bottom, 16)
-                    .background(.white)
+                    .background(Color(.systemBackground))
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.size.height
                     } action: { height in
@@ -92,7 +92,7 @@ struct PlanFormSheet: View {
                     }
                     .overlay(alignment: .bottom) {
                         LinearGradient(
-                            colors: [.white, .clear],
+                            colors: [Color(.systemBackground), .clear],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -118,7 +118,7 @@ struct PlanFormSheet: View {
             Button("PlanFormSheet.done", role: .cancel) {}
         }
         .presentationDragIndicator(.visible)
-        .presentationBackground(.white)
+        .presentationBackground(Color(.systemBackground))
         // 스크롤 영역이 아닌 폼과 버튼의 높이를 사용해 시트 크기와 측정값의 순환을 피한다.
         .presentationDetents(initialFormHeight > 0 && initialHeaderHeight > 0
             ? [.height(ceil(initialHeaderHeight + initialFormHeight + Self.addPlanButtonHeight + 2 * Self.addPlanButtonVerticalPadding))]
@@ -361,7 +361,7 @@ extension PlanFormSheet {
         .opacity(store.state.canSubmit ? 1 : 0.5)
         .padding(.horizontal, 20)
         .padding(.vertical, Self.addPlanButtonVerticalPadding)
-        .background(.white)
+        .background(Color(.systemBackground))
     }
 
     private var memoSection: some View {

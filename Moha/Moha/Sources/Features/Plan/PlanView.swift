@@ -200,27 +200,37 @@ private extension PlanView {
     }
 
     var progressSummary: some View {
-        VStack(spacing: 8) {
+        let loadFailed = store.state.isPlanCountLoadFailed
+        let countText = loadFailed
+            ? Text(verbatim: "- / -")
+            : Text("\(store.completedPlanCount) / \(store.totalPlanCount)")
+        let accessibilityValue = loadFailed
+            ? Text("PlanView.progressLoadFailed")
+            : Text("PlanView.progressAccessibilityValue \(store.totalPlanCount) \(store.completedPlanCount)")
+
+        return VStack(spacing: 8) {
             HStack {
                 Text(progressTitle)
                     .font(.callout)
                     .fontWeight(.medium)
                 Spacer()
-                Text("\(store.completedPlanCount) / \(store.totalPlanCount)")
+                countText
                     .foregroundStyle(.blue)
                     .font(.callout)
                     .fontWeight(.medium)
             }
 
-            ProgressView(
-                value: Double(store.completedPlanCount),
-                total: Double(max(store.totalPlanCount, 1))
-            )
-            .tint(.blue)
+            if !loadFailed {
+                ProgressView(
+                    value: Double(store.completedPlanCount),
+                    total: Double(max(store.totalPlanCount, 1))
+                )
+                .tint(.blue)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(progressTitle))
-        .accessibilityValue(Text("PlanView.progressAccessibilityValue \(store.totalPlanCount) \(store.completedPlanCount)"))
+        .accessibilityValue(accessibilityValue)
     }
 
     var progressTitle: LocalizedStringKey {

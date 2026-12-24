@@ -465,6 +465,22 @@
         }
       }
     },
+    "PlanView.progressLoadFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the plan count."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계획 수를 불러오지 못했습니다."
+          }
+        }
+      }
+    },
     "PlanView.today" : {
       "localizations" : {
         "en" : {

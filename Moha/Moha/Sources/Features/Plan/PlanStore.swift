@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Observation
 import SwiftData
@@ -9,6 +10,7 @@ final class PlanStore {
 
     private let modelContext: ModelContext
     private var calendar: Calendar
+    @ObservationIgnored private var modelSaveSubscription: AnyCancellable?
     @ObservationIgnored private(set) var planCountLoadTask: Task<Void, Never>?
 
     var visibleDates: [CalendarDay] {
@@ -38,6 +40,15 @@ final class PlanStore {
             addPlanTargetDate: nil
         )
         refreshPlanCount()
+        modelSaveSubscription = NotificationCenter.default.publisher(for: ModelContext.didSave)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                guard let self,
+                      let savedContext = notification.object as? ModelContext,
+                      savedContext.container === self.modelContext.container else { return }
+
+                self.refreshPlanCount()
+            }
     }
 
     func send(_ action: PlanAction) {
@@ -79,7 +90,6 @@ extension PlanStore {
             try modelContext.save()
             state.isSaveFailed = false
             state.addPlanTargetDate = nil
-            refreshPlanCount()
         } catch {
             modelContext.rollback()
             state.isSaveFailed = true

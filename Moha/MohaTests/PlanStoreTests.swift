@@ -1,3 +1,4 @@
+import Observation
 import SwiftData
 import XCTest
 @testable import Moha
@@ -211,6 +212,8 @@ final class PlanStoreTests: XCTestCase {
         store.send(.addPlanButtonTapped)
 
         store.send(.addPlan(plan))
+        let refresh = expectPlanCountRefresh(in: store)
+        await fulfillment(of: [refresh], timeout: 2)
         await store.planCountLoadTask?.value
 
         let saved = try XCTUnwrap(ModelContext(context.container).fetch(FetchDescriptor<PlanPayload>()).first)
@@ -218,6 +221,31 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertNil(store.state.addPlanTargetDate)
         XCTAssertFalse(store.state.isSaveFailed)
         XCTAssertEqual(store.state.selectedDatePlanCount, 1)
+    }
+
+    func testSavingInOneStoreRefreshesAnotherStoreInTheSameContainer() async throws {
+        let context = try PlanTestSupport.makeContext()
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        let now = date.startDate(in: calendar)
+        let firstStore = PlanStore(modelContext: context, now: now, calendar: calendar)
+        let secondStore = PlanStore(
+            modelContext: ModelContext(context.container),
+            now: now,
+            calendar: calendar
+        )
+        await firstStore.planCountLoadTask?.value
+        await secondStore.planCountLoadTask?.value
+        XCTAssertEqual(secondStore.totalPlanCount, 0)
+        let refresh = expectPlanCountRefresh(in: secondStore)
+
+        firstStore.send(.addPlanButtonTapped)
+        firstStore.send(.addPlan(Plan(planDate: date, title: "작업")))
+
+        await fulfillment(of: [refresh], timeout: 2)
+        await secondStore.planCountLoadTask?.value
+        XCTAssertEqual(secondStore.state.selectedDate, date)
+        XCTAssertEqual(secondStore.totalPlanCount, 1)
     }
 
     func testSaveFailureRollsBackAndKeepsSheetOpen() async throws {
@@ -247,6 +275,16 @@ final class PlanStoreTests: XCTestCase {
         let savedPlans = try ModelContext(container).fetch(FetchDescriptor<PlanPayload>())
         XCTAssertTrue(savedPlans.isEmpty)
         XCTAssertEqual(store.state.selectedDatePlanCount, 0)
+    }
+
+    private func expectPlanCountRefresh(in store: PlanStore) -> XCTestExpectation {
+        let refresh = expectation(description: "계획 수 조회 갱신")
+        withObservationTracking {
+            _ = store.state.selectedDatePlanCount
+        } onChange: {
+            refresh.fulfill()
+        }
+        return refresh
     }
 
 }

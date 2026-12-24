@@ -48,7 +48,7 @@ final class PlanStore {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] notification in
                 guard let date = notification.userInfo?[Self.changedDateKey] as? CalendarDay else { return }
-                self?.send(.plansChanged(on: date))
+                self?.send(.plansUpdated(on: date))
             }
     }
 
@@ -63,7 +63,7 @@ final class PlanStore {
             state.addPlanTargetDate = state.selectedDate
         case let .addPlan(plan):
             addPlan(plan)
-        case let .plansChanged(date):
+        case let .plansUpdated(date):
             if state.selectedDate == date {
                 refreshPlanCount()
             }

@@ -27,6 +27,7 @@ struct PlanView: View {
             header
             overviewCard
             addPlanButton
+            planList
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
@@ -54,6 +55,36 @@ struct PlanView: View {
 }
 
 private extension PlanView {
+    var planList: some View {
+        List {
+            ForEach(store.planSections) { section in
+                Text(section.timePeriod.title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 6, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+
+                ForEach(section.plans) { plan in
+                    PlanTaskCard(
+                        title: plan.title,
+                        startTimeText: plan.startTime.map {
+                            DateTextFormatter.time(for: $0.date(in: calendar), locale: locale, calendar: calendar)
+                        },
+                        memo: plan.memo,
+                        isHighPriority: plan.priority == .high
+                    )
+                    .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
+    }
+
     var header: some View {
         VStack(spacing: 0) {
             yearMonthButton

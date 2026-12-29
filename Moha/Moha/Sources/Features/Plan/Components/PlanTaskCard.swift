@@ -15,27 +15,9 @@ struct PlanTaskCard: View {
                     .frame(width: 22)
                     .accessibilityHidden(true)
 
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if let startTimeText {
-                        Text(startTimeText)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-
-                    if isHighPriority {
-                        Text(PlanPriority.high.title)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer(minLength: 0)
-                }
+                titleLine
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if let memo {
@@ -55,6 +37,29 @@ struct PlanTaskCard: View {
         .background(Color(.cardBackground), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(accessibilityText))
+    }
+
+    private var titleLine: Text {
+        var text = Text(title)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.primary)
+
+        if let startTimeText {
+            let time = Text(startTimeText)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            text = Text("\(text)  \(time)")
+        }
+
+        if isHighPriority {
+            let priority = Text(PlanPriority.high.title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            text = Text("\(text)  \(priority)")
+        }
+
+        return text
     }
 
     private var accessibilityText: String {

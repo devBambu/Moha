@@ -23,11 +23,14 @@ struct PlanView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 0) {
             header
             overviewCard
+                .padding(.top, 16)
             addPlanButton
+                .padding(.top, 8)
             planList
+                .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {

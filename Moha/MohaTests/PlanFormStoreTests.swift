@@ -50,6 +50,17 @@ final class PlanFormStoreTests: XCTestCase {
         XCTAssertNil(store.state.startTime)
     }
 
+    func testTitleIsLimitedToThirtyCharacters() {
+        let store = PlanFormStore()
+        let title = String(repeating: "한", count: 29) + "👨‍👩‍👧‍👦"
+
+        store.send(.planTitleChanged(title))
+        XCTAssertEqual(store.state.planTitle, title)
+
+        store.send(.planTitleChanged(title + "글"))
+        XCTAssertEqual(store.state.planTitle, title)
+    }
+
     func testCanSubmitRequiresNonWhitespaceTitle() {
         let store = PlanFormStore()
         store.send(.planTitleChanged(" \n\t "))

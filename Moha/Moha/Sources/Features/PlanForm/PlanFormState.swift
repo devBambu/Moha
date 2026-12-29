@@ -1,6 +1,7 @@
 import Foundation
 
 nonisolated struct PlanFormState: Equatable, Sendable {
+    static let titleCharacterLimit = 30
     static let memoCharacterLimit = 200
 
     var planTitle = ""

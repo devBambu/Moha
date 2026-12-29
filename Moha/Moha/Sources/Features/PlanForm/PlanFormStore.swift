@@ -28,7 +28,7 @@ final class PlanFormStore {
     func send(_ action: PlanFormAction) {
         switch action {
         case let .planTitleChanged(planTitle):
-            state.planTitle = planTitle
+            state.planTitle = String(planTitle.prefix(PlanFormState.titleCharacterLimit))
         case let .projectSelected(projectID):
             state.projectID = projectID
         case let .timePeriodSelected(timePeriod):

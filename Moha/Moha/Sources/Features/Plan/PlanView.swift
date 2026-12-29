@@ -194,7 +194,7 @@ private extension PlanView {
         }
         .padding(.bottom, 18)
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(Color(.cardBackground))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal, 16)
     }

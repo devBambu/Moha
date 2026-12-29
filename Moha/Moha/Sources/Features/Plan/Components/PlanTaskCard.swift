@@ -62,7 +62,7 @@ struct PlanTaskCard: View {
     }
 
     private var accessibilityText: String {
-        [title, startTimeText, isHighPriority ? PlanPriority.high.title : nil, memo]
+        [title, startTimeText, isHighPriority ? String(localized: "PlanTaskCard.highPriorityAccessibility") : nil, memo]
             .compactMap { $0 }
             .joined(separator: ", ")
     }

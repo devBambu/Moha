@@ -353,6 +353,22 @@
         }
       }
     },
+    "PlanTaskCard.highPriorityAccessibility" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High priority"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "우선순위 높음"
+          }
+        }
+      }
+    },
     "PlanTimePeriod.afternoon" : {
       "localizations" : {
         "en" : {

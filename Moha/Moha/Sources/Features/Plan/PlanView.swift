@@ -61,7 +61,10 @@ private extension PlanView {
                 Text(section.timePeriod.title)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 6, trailing: 16))
+                    .listRowInsets(EdgeInsets(
+                        top: section.id == store.planSections.first?.id ? 0 : 12,
+                        leading: 16, bottom: 6, trailing: 16
+                    ))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
 

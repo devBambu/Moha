@@ -140,11 +140,11 @@ extension PlanStore {
 
                 guard !Task.isCancelled, let self else { return }
                 do {
-                    self.state.selectedDatePlanCount = try self.modelContext.fetchCount(descriptor)
+                    self.state.selectedDatePlans = try self.modelContext.fetch(descriptor).map { $0.toPlan() }
                     return
                 } catch {
                     if attempt == 3 {
-                        self.state.selectedDatePlanCount = 0
+                        self.state.selectedDatePlans = []
                         self.state.isPlanCountLoadFailed = true
                     }
                 }

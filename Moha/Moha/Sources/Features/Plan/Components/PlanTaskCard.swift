@@ -27,7 +27,7 @@ struct PlanTaskCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(8)
                     .frame(maxWidth: .infinity, minHeight: 54, alignment: .topLeading)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 6))
+                    .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
             }
         }
         .padding(.horizontal, 16)

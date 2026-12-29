@@ -26,6 +26,7 @@ struct MohaApp: App {
     var body: some Scene {
         WindowGroup {
             MohaView()
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .modelContainer(sharedModelContainer)
     }

@@ -200,7 +200,7 @@ private extension PlanView {
     }
 
     var progressSummary: some View {
-        let loadFailed = store.state.isPlanCountLoadFailed
+        let loadFailed = store.state.isPlansLoadFailed
         let countText = loadFailed
             ? Text(verbatim: "- / -")
             : Text("\(store.completedPlanCount) / \(store.totalPlanCount)")

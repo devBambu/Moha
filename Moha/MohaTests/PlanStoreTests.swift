@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class PlanStoreTests: XCTestCase {
-    func testChangingDateCancelsPendingCountLoad() async throws {
+    func testChangingDateCancelsPendingPlansLoad() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = CalendarDay(year: 2026, month: 7, day: 31)
@@ -13,16 +13,16 @@ final class PlanStoreTests: XCTestCase {
         context.insert(PlanPayload(plan: Plan(planDate: otherDate, title: "작업")))
         try context.save()
         let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
-        let previousTask = try XCTUnwrap(store.planCountLoadTask)
+        let previousTask = try XCTUnwrap(store.plansLoadTask)
 
         store.send(.selectDate(otherDate))
-        await store.planCountLoadTask?.value
+        await store.plansLoadTask?.value
         await previousTask.value
 
         XCTAssertTrue(previousTask.isCancelled)
         XCTAssertEqual(store.state.selectedDate, otherDate)
-        XCTAssertEqual(store.state.selectedDatePlanCount, 1)
-        XCTAssertFalse(store.state.isPlanCountLoadFailed)
+        XCTAssertEqual(store.totalPlanCount, 1)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
     }
 
     func testInitialStateSelectsTodayInProvidedTimeZone() throws {
@@ -148,7 +148,7 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(store.isSelectedDateToday)
     }
 
-    func testInitialCountMatchesAllDateComponents() async throws {
+    func testInitialPlansMatchAllDateComponents() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = CalendarDay(year: 2026, month: 7, day: 31)
@@ -161,13 +161,13 @@ final class PlanStoreTests: XCTestCase {
         try context.save()
 
         let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
-        await store.planCountLoadTask?.value
+        await store.plansLoadTask?.value
 
-        XCTAssertEqual(store.state.selectedDatePlanCount, 2)
-        XCTAssertFalse(store.state.isPlanCountLoadFailed)
+        XCTAssertEqual(store.totalPlanCount, 2)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
     }
 
-    func testSelectingDateAndTodayRefreshesCount() async throws {
+    func testSelectingDateAndTodayRefreshesPlans() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = CalendarDay(year: 2026, month: 7, day: 31)
@@ -175,20 +175,20 @@ final class PlanStoreTests: XCTestCase {
         context.insert(PlanPayload(plan: Plan(planDate: today, title: "오늘 작업")))
         try context.save()
         let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
-        await store.planCountLoadTask?.value
-        XCTAssertEqual(store.state.selectedDatePlanCount, 1)
+        await store.plansLoadTask?.value
+        XCTAssertEqual(store.totalPlanCount, 1)
 
         store.send(.selectDate(otherDate))
-        await store.planCountLoadTask?.value
-        XCTAssertEqual(store.state.selectedDatePlanCount, 0)
+        await store.plansLoadTask?.value
+        XCTAssertEqual(store.totalPlanCount, 0)
 
         store.send(.selectToday)
-        await store.planCountLoadTask?.value
-        XCTAssertEqual(store.state.selectedDatePlanCount, 1)
-        XCTAssertFalse(store.state.isPlanCountLoadFailed)
+        await store.plansLoadTask?.value
+        XCTAssertEqual(store.totalPlanCount, 1)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
     }
 
-    func testSamePlanDateHasSameCountAcrossTimeZones() async throws {
+    func testSamePlanDateHasSamePlansAcrossTimeZones() async throws {
         let context = try PlanTestSupport.makeContext()
         let date = CalendarDay(year: 2026, month: 7, day: 31)
         context.insert(PlanPayload(plan: Plan(planDate: date, title: "작업")))
@@ -197,8 +197,8 @@ final class PlanStoreTests: XCTestCase {
         for timeZone in ["Asia/Seoul", "UTC"] {
             let calendar = DateTestSupport.calendar(in: timeZone)
             let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
-            await store.planCountLoadTask?.value
-            XCTAssertEqual(store.state.selectedDatePlanCount, 1)
+            await store.plansLoadTask?.value
+            XCTAssertEqual(store.totalPlanCount, 1)
         }
     }
 
@@ -212,15 +212,15 @@ final class PlanStoreTests: XCTestCase {
         store.send(.addPlanButtonTapped)
 
         store.send(.addPlan(plan))
-        let refresh = expectPlanCountRefresh(in: store)
+        let refresh = expectPlansRefresh(in: store)
         await fulfillment(of: [refresh], timeout: 2)
-        await store.planCountLoadTask?.value
+        await store.plansLoadTask?.value
 
         let saved = try XCTUnwrap(ModelContext(context.container).fetch(FetchDescriptor<PlanPayload>()).first)
         XCTAssertEqual(saved.toPlan(), plan)
         XCTAssertNil(store.state.addPlanTargetDate)
         XCTAssertFalse(store.state.isSaveFailed)
-        XCTAssertEqual(store.state.selectedDatePlanCount, 1)
+        XCTAssertEqual(store.totalPlanCount, 1)
     }
 
     func testSavingRefreshesAnotherStoreOnlyIfItShowsTheChangedDate() async throws {
@@ -240,19 +240,19 @@ final class PlanStoreTests: XCTestCase {
             now: otherDate.startDate(in: calendar),
             calendar: calendar
         )
-        await firstStore.planCountLoadTask?.value
-        await secondStore.planCountLoadTask?.value
-        await thirdStore.planCountLoadTask?.value
+        await firstStore.plansLoadTask?.value
+        await secondStore.plansLoadTask?.value
+        await thirdStore.plansLoadTask?.value
         XCTAssertEqual(secondStore.totalPlanCount, 0)
-        let refresh = expectPlanCountRefresh(in: secondStore)
-        let unexpectedRefresh = expectPlanCountRefresh(in: thirdStore)
+        let refresh = expectPlansRefresh(in: secondStore)
+        let unexpectedRefresh = expectPlansRefresh(in: thirdStore)
         unexpectedRefresh.isInverted = true
 
         firstStore.send(.addPlanButtonTapped)
         firstStore.send(.addPlan(Plan(planDate: date, title: "작업")))
 
         await fulfillment(of: [refresh], timeout: 2)
-        await secondStore.planCountLoadTask?.value
+        await secondStore.plansLoadTask?.value
         XCTAssertEqual(secondStore.state.selectedDate, date)
         XCTAssertEqual(secondStore.totalPlanCount, 1)
         await fulfillment(of: [unexpectedRefresh], timeout: 0.25)
@@ -276,7 +276,7 @@ final class PlanStoreTests: XCTestCase {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let planDate = CalendarDay(year: 2026, month: 7, day: 31)
         let store = PlanStore(modelContext: context, now: planDate.startDate(in: calendar), calendar: calendar)
-        await store.planCountLoadTask?.value
+        await store.plansLoadTask?.value
         store.send(.addPlanButtonTapped)
 
         store.send(.addPlan(Plan(planDate: planDate, title: "작업")))
@@ -286,13 +286,13 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(context.hasChanges)
         let savedPlans = try ModelContext(container).fetch(FetchDescriptor<PlanPayload>())
         XCTAssertTrue(savedPlans.isEmpty)
-        XCTAssertEqual(store.state.selectedDatePlanCount, 0)
+        XCTAssertEqual(store.totalPlanCount, 0)
     }
 
-    private func expectPlanCountRefresh(in store: PlanStore) -> XCTestExpectation {
-        let refresh = expectation(description: "계획 수 조회 갱신")
+    private func expectPlansRefresh(in store: PlanStore) -> XCTestExpectation {
+        let refresh = expectation(description: "계획 목록 조회 갱신")
         withObservationTracking {
-            _ = store.state.selectedDatePlanCount
+            _ = store.totalPlanCount
         } onChange: {
             refresh.fulfill()
         }

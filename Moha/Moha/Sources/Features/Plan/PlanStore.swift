@@ -14,7 +14,7 @@ final class PlanStore {
     private let modelContext: ModelContext
     private var calendar: Calendar
     @ObservationIgnored private var planChangeSubscription: AnyCancellable?
-    @ObservationIgnored private(set) var planCountLoadTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var plansLoadTask: Task<Void, Never>?
 
     var visibleDates: [CalendarDay] {
         DateWindow.weekDates(around: state.windowAnchorDate, calendar: calendar)
@@ -29,7 +29,7 @@ final class PlanStore {
     }
 
     var totalPlanCount: Int {
-        state.selectedDatePlanCount
+        state.selectedDatePlans.count
     }
 
     init(modelContext: ModelContext, now: Date = .now, calendar: Calendar = .current) {
@@ -42,7 +42,7 @@ final class PlanStore {
             windowAnchorDate: today,
             addPlanTargetDate: nil
         )
-        refreshPlanCount()
+        refreshPlans()
         planChangeSubscription = NotificationCenter.default
             .publisher(for: Self.plansDidChange, object: modelContext.container)
             .receive(on: DispatchQueue.main)
@@ -65,7 +65,7 @@ final class PlanStore {
             addPlan(plan)
         case let .plansUpdated(date):
             if state.selectedDate == date {
-                refreshPlanCount()
+                refreshPlans()
             }
         case .saveFailureAlertDismissed:
             state.isSaveFailed = false
@@ -108,7 +108,7 @@ extension PlanStore {
 
     private func select(_ date: CalendarDay) {
         state.selectedDate = date
-        refreshPlanCount()
+        refreshPlans()
 
         guard !visibleDates.contains(date) else {
             return
@@ -117,9 +117,9 @@ extension PlanStore {
         state.windowAnchorDate = date
     }
     
-    private func refreshPlanCount() {
-        planCountLoadTask?.cancel()
-        state.isPlanCountLoadFailed = false
+    private func refreshPlans() {
+        plansLoadTask?.cancel()
+        state.isPlansLoadFailed = false
         let year = state.selectedDate.year
         let month = state.selectedDate.month
         let day = state.selectedDate.day
@@ -128,7 +128,7 @@ extension PlanStore {
         })
 
         // 최초 조회를 포함해 최대 3번 시도하며, 대기 중 날짜가 바뀌면 이전 작업을 취소한다.
-        planCountLoadTask = Task { [weak self] in
+        plansLoadTask = Task { [weak self] in
             for attempt in 1...3 {
                 if attempt > 1 {
                     do {
@@ -145,7 +145,7 @@ extension PlanStore {
                 } catch {
                     if attempt == 3 {
                         self.state.selectedDatePlans = []
-                        self.state.isPlanCountLoadFailed = true
+                        self.state.isPlansLoadFailed = true
                     }
                 }
             }

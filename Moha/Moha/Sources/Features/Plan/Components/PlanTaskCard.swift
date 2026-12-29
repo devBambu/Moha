@@ -9,7 +9,7 @@ struct PlanTaskCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                Text("×")
+                Text(verbatim: "×")
                     .font(.title2)
                     .foregroundStyle(.red)
                     .frame(width: 22)
@@ -40,26 +40,25 @@ struct PlanTaskCard: View {
     }
 
     private var titleLine: Text {
-        var text = Text(title)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(.primary)
+        var text = AttributedString(title)
+        text.font = .subheadline.weight(.medium)
+        text.foregroundColor = .primary
 
         if let startTimeText {
-            let time = Text(startTimeText)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            text = Text("\(text)  \(time)")
+            var time = AttributedString("  " + startTimeText)
+            time.font = .footnote.monospacedDigit()
+            time.foregroundColor = .secondary
+            text.append(time)
         }
 
         if isHighPriority {
-            let priority = Text(PlanPriority.high.title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            text = Text("\(text)  \(priority)")
+            var priority = AttributedString("  " + PlanPriority.high.title)
+            priority.font = .caption
+            priority.foregroundColor = .secondary
+            text.append(priority)
         }
 
-        return text
+        return Text(text)
     }
 
     private var accessibilityText: String {

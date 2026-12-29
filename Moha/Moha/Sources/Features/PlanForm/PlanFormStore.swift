@@ -36,6 +36,7 @@ final class PlanFormStore {
             state.startTime = timePeriod.defaultStartTime
         case let .startTimeChanged(startTime):
             state.startTime = startTime
+            state.timePeriod = PlanTimePeriod(startTime: startTime)
         case .startTimeCleared:
             state.startTime = nil
         case let .prioritySelected(priority):

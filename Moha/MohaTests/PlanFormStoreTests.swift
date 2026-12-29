@@ -35,6 +35,7 @@ final class PlanFormStoreTests: XCTestCase {
 
         store.send(.timePeriodSelected(.unspecified))
 
+        XCTAssertEqual(store.state.timePeriod, .unspecified)
         XCTAssertNil(store.state.startTime)
     }
 
@@ -48,6 +49,26 @@ final class PlanFormStoreTests: XCTestCase {
         store.send(.startTimeCleared)
 
         XCTAssertNil(store.state.startTime)
+        XCTAssertEqual(store.state.timePeriod, .morning)
+    }
+
+    func testConfirmingStartTimeSelectsMatchingTimePeriodAndKeepsExactTime() {
+        let store = PlanFormStore()
+        let cases: [(PlanTime, PlanTimePeriod)] = [
+            (PlanTime(hour: 0, minute: 0), .morning),
+            (PlanTime(hour: 11, minute: 59), .morning),
+            (PlanTime(hour: 12, minute: 0), .afternoon),
+            (PlanTime(hour: 17, minute: 59), .afternoon),
+            (PlanTime(hour: 18, minute: 0), .evening),
+            (PlanTime(hour: 23, minute: 59), .evening)
+        ]
+
+        for (startTime, expectedPeriod) in cases {
+            store.send(.startTimeChanged(startTime))
+
+            XCTAssertEqual(store.state.timePeriod, expectedPeriod, "\(startTime)")
+            XCTAssertEqual(store.state.startTime, startTime)
+        }
     }
 
     func testTitleIsLimitedToThirtyCharacters() {

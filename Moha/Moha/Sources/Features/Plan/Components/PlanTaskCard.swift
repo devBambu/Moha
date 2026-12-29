@@ -63,3 +63,22 @@ struct PlanTaskCard: View {
             .joined(separator: ", ")
     }
 }
+
+#Preview("기본 카드") {
+    VStack(spacing: 8) {
+        PlanTaskCard(title: "자료 조사", startTimeText: nil, memo: nil, isHighPriority: false)
+        PlanTaskCard(title: "모닝 저널링", startTimeText: "오전 9:00",
+                     memo: "오늘의 컨디션과 목표 정리하기", isHighPriority: true)
+        PlanTaskCard(title: "인터뷰 자료를 읽고 핵심 내용을 정리하기", startTimeText: "오후 2:30",
+                     memo: "다음 기획 회의에서 공유할 내용을 정리하고 질문을 준비한다.", isHighPriority: false)
+    }
+    .padding()
+    .background(Color(.systemGroupedBackground))
+}
+
+#Preview("큰 글자") {
+    PlanTaskCard(title: "인터뷰 자료를 읽고 핵심 내용을 정리하기", startTimeText: "오후 2:30",
+                 memo: "회의에서 공유할 질문 준비", isHighPriority: true)
+        .padding()
+        .dynamicTypeSize(.accessibility3)
+}

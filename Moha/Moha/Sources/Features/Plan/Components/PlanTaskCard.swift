@@ -85,5 +85,5 @@ struct PlanTaskCard: View {
     PlanTaskCard(title: "인터뷰 자료를 읽고 핵심 내용을 정리하기", startTimeText: "오후 2:30",
                  memo: "회의에서 공유할 질문 준비", isHighPriority: true)
         .padding()
-        .dynamicTypeSize(.accessibility3)
+        .dynamicTypeSize(.xxxLarge)
 }

@@ -7,43 +7,45 @@ struct PlanTaskCard: View {
     let isHighPriority: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text("×")
-                .font(.title2)
-                .foregroundStyle(.red)
-                .frame(width: 22)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Text("×")
+                    .font(.title2)
+                    .foregroundStyle(.red)
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer(minLength: 8)
+                    if let startTimeText {
+                        Text(startTimeText)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
 
                     if isHighPriority {
                         Text(PlanPriority.high.title)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                }
 
-                if startTimeText != nil || memo != nil {
-                    HStack(spacing: 8) {
-                        if let startTimeText {
-                            Text(startTimeText)
-                                .monospacedDigit()
-                        }
-                        if let memo {
-                            Text(memo)
-                                .lineLimit(1)
-                        }
-                    }
+                    Spacer(minLength: 0)
+                }
+            }
+
+            if let memo {
+                Text(memo)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .topLeading)
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 6))
             }
         }
         .padding(.horizontal, 16)

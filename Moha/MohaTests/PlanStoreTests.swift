@@ -167,6 +167,29 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(store.state.isPlansLoadFailed)
     }
 
+    func testLoadedPlansPreserveValuesForSelectedDate() async throws {
+        let context = try PlanTestSupport.makeContext()
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        let plan = Plan(
+            planDate: date,
+            title: "자료 조사",
+            timePeriod: .morning,
+            startTime: PlanTime(hour: 9, minute: 30),
+            priority: .high,
+            memo: "자료 정리"
+        )
+        context.insert(PlanPayload(plan: plan))
+        context.insert(PlanPayload(plan: Plan(planDate: CalendarDay(year: 2026, month: 8, day: 1), title: "다른 날짜")))
+        try context.save()
+
+        let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+        await store.plansLoadTask?.value
+
+        XCTAssertEqual(store.state.selectedDatePlans, [plan])
+        XCTAssertFalse(store.state.isPlansLoadFailed)
+    }
+
     func testSelectingDateAndTodayRefreshesPlans() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")

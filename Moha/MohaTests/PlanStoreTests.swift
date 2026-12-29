@@ -190,6 +190,57 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(store.state.isPlansLoadFailed)
     }
 
+    func testPlanSectionsFollowTimePeriodOrderAndOmitEmptyPeriods() async throws {
+        let context = try PlanTestSupport.makeContext()
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        for period in [PlanTimePeriod.unspecified, .evening, .afternoon, .morning] {
+            context.insert(PlanPayload(plan: Plan(planDate: date, title: period.rawValue, timePeriod: period)))
+        }
+        try context.save()
+        let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+        await store.plansLoadTask?.value
+
+        XCTAssertEqual(store.planSections.map(\.timePeriod), [.morning, .afternoon, .evening, .unspecified])
+
+        store.send(.selectDate(CalendarDay(year: 2026, month: 8, day: 1)))
+        await store.plansLoadTask?.value
+        XCTAssertTrue(store.planSections.isEmpty)
+
+        let otherDate = CalendarDay(year: 2026, month: 8, day: 2)
+        context.insert(PlanPayload(plan: Plan(planDate: otherDate, title: "오전", timePeriod: .morning)))
+        try context.save()
+        store.send(.selectDate(otherDate))
+        await store.plansLoadTask?.value
+        XCTAssertEqual(store.planSections.map(\.timePeriod), [.morning])
+    }
+
+    func testPlansInSectionSortByTimeThenCreationDateThenID() async throws {
+        let context = try PlanTestSupport.makeContext()
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        let created = Date(timeIntervalSince1970: 1_700_000_000)
+        let earlier = Plan(planDate: date, title: "이른 시각", timePeriod: .morning,
+                           startTime: PlanTime(hour: 8, minute: 30), createdAt: created)
+        let first = Plan(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
+                         planDate: date, title: "첫 번째", timePeriod: .morning,
+                         startTime: PlanTime(hour: 9, minute: 0), createdAt: created)
+        let second = Plan(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!,
+                          planDate: date, title: "두 번째", timePeriod: .morning,
+                          startTime: PlanTime(hour: 9, minute: 0), createdAt: created)
+        let later = Plan(planDate: date, title: "나중 생성", timePeriod: .morning,
+                         startTime: PlanTime(hour: 9, minute: 0), createdAt: created.addingTimeInterval(1))
+        let untimed = Plan(planDate: date, title: "시각 없음", timePeriod: .morning, createdAt: created)
+        for plan in [untimed, later, second, first, earlier] {
+            context.insert(PlanPayload(plan: plan))
+        }
+        try context.save()
+        let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+        await store.plansLoadTask?.value
+
+        XCTAssertEqual(store.planSections.first?.plans, [earlier, first, second, later, untimed])
+    }
+
     func testSelectingDateAndTodayRefreshesPlans() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")

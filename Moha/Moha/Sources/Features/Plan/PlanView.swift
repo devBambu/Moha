@@ -61,7 +61,13 @@ private extension PlanView {
     var planList: some View {
         List {
             if store.state.isPlansLoadFailed || store.state.selectedDatePlans.isEmpty {
-                Text(LocalizedStringKey(store.state.isPlansLoadFailed ? "PlanView.plansLoadFailed" : "PlanView.emptyPlans"))
+                Group {
+                    if store.state.isPlansLoadFailed {
+                        Text("PlanView.plansLoadFailed")
+                    } else {
+                        Text("PlanView.emptyPlans")
+                    }
+                }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)

@@ -32,6 +32,24 @@ final class PlanStore {
         state.selectedDatePlans.count
     }
 
+    var planSections: [PlanSection] {
+        PlanTimePeriod.allCases.compactMap { period in
+            let plans = state.selectedDatePlans.filter { $0.timePeriod == period }.sorted { lhs, rhs in
+                if lhs.startTime != rhs.startTime {
+                    if let lhsTime = lhs.startTime, let rhsTime = rhs.startTime {
+                        return lhsTime < rhsTime
+                    }
+                    return lhs.startTime != nil
+                }
+                if lhs.createdAt != rhs.createdAt {
+                    return lhs.createdAt < rhs.createdAt
+                }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
+            return plans.isEmpty ? nil : PlanSection(timePeriod: period, plans: plans)
+        }
+    }
+
     init(modelContext: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         self.modelContext = modelContext
         self.calendar = calendar

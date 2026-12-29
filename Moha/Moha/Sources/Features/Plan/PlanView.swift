@@ -75,7 +75,7 @@ private extension PlanView {
                     PlanTaskCard(
                         title: plan.title,
                         startTimeText: plan.startTime.map {
-                            "\($0.hour):" + String(format: "%02d", $0.minute)
+                            DateTextFormatter.time24Hour(for: $0.date(in: calendar), locale: locale, calendar: calendar)
                         },
                         memo: plan.memo,
                         isHighPriority: plan.priority == .high

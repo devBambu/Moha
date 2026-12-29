@@ -60,6 +60,15 @@ struct PlanView: View {
 private extension PlanView {
     var planList: some View {
         List {
+            if store.state.isPlansLoadFailed || store.state.selectedDatePlans.isEmpty {
+                Text(LocalizedStringKey(store.state.isPlansLoadFailed ? "PlanView.plansLoadFailed" : "PlanView.emptyPlans"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+
             ForEach(store.planSections) { section in
                 Text(section.timePeriod.title)
                     .font(.caption)
@@ -373,5 +382,28 @@ private extension PlanView {
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)
     )
     PlanView(modelContext: container.mainContext)
+        .modelContainer(container)
+}
+
+#Preview("계획 목록") {
+    let container: ModelContainer = {
+        let container = try! ModelContainer(
+            for: PlanPayload.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let today = CalendarDay(.now, calendar: .current)
+        let plans = [
+            Plan(planDate: today, title: "모닝 저널링", timePeriod: .morning,
+                 startTime: PlanTime(hour: 9, minute: 0), priority: .high, memo: "오늘의 목표 정리"),
+            Plan(planDate: today, title: "인터뷰 자료 정리", timePeriod: .afternoon,
+                 startTime: PlanTime(hour: 14, minute: 30)),
+            Plan(planDate: today, title: "자료 읽기", timePeriod: .evening)
+        ]
+        for plan in plans {
+            container.mainContext.insert(PlanPayload(plan: plan))
+        }
+        return container
+    }()
+    return PlanView(modelContext: container.mainContext)
         .modelContainer(container)
 }

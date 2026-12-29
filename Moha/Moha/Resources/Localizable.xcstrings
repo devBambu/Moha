@@ -449,6 +449,38 @@
         }
       }
     },
+    "PlanView.emptyPlans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No plans yet"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 계획이 없어요"
+          }
+        }
+      }
+    },
+    "PlanView.plansLoadFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load plans"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계획을 불러오지 못했어요"
+          }
+        }
+      }
+    },
     "PlanView.progressAccessibilityValue %lld %lld" : {
       "localizations" : {
         "en" : {

@@ -243,7 +243,7 @@ extension PlanFormSheet {
                     let startTime = store.state.startTime
                         ?? store.state.timePeriod.defaultStartTime
                         ?? PlanTime(hour: 9, minute: 0)
-                    pickerDate = date(for: startTime)
+                    pickerDate = startTime.date(in: calendar)
                     isTimePickerPresented = true
                 } label: {
                     HStack {
@@ -409,25 +409,13 @@ extension PlanFormSheet {
     private var startTimeText: String? {
         store.state.startTime.map { time in
             DateTextFormatter.time(
-                for: date(for: time),
+                for: time.date(in: calendar),
                 locale: locale,
                 calendar: calendar
             )
         }
     }
     
-    // datePicker 표시용 Date 타입 변환 메서드
-    private func date(for startTime: PlanTime) -> Date {
-        calendar.date(
-            from: DateComponents(
-                year: 2001,
-                month: 1,
-                day: 1,
-                hour: startTime.hour,
-                minute: startTime.minute
-            )
-        ) ?? .now
-    }
 }
 
 #Preview {

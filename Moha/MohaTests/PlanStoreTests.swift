@@ -478,19 +478,49 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.state.selectedDatePlans.count, 20)
         XCTAssertEqual(store.totalPlanCount, 25)
         XCTAssertTrue(store.canLoadMorePlans)
+        let loadedPlans = store.state.selectedDatePlans
+        let loadedSections = store.planSections
 
         store.send(.loadMorePlans)
         let nextTask = try XCTUnwrap(store.plansLoadTask)
         store.send(.loadMorePlans)
         XCTAssertFalse(nextTask.isCancelled)
-        XCTAssertTrue(store.state.isLoadingMorePlans)
+        XCTAssertTrue(store.state.isPlansLoading)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
+        XCTAssertEqual(store.state.selectedDatePlans, loadedPlans)
+        XCTAssertEqual(store.planSections, loadedSections)
+        XCTAssertEqual(store.totalPlanCount, 25)
         await nextTask.value
 
         XCTAssertEqual(store.state.selectedDatePlans.count, 25)
         XCTAssertEqual(Set(store.state.selectedDatePlans.map(\.id)).count, 25)
         XCTAssertEqual(store.totalPlanCount, 25)
         XCTAssertFalse(store.canLoadMorePlans)
-        XCTAssertFalse(store.state.isLoadingMorePlans)
+        XCTAssertFalse(store.state.isPlansLoading)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
+    }
+
+    func testLoadingMorePlansIsIgnoredDuringInitialLoad() async throws {
+        let dataActor = try await PlanDataActor.make(isStoredInMemoryOnly: true)
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        for index in 0..<21 {
+            try await dataActor.save(Plan(planDate: date, title: "작업 \(index)"))
+        }
+        let store = PlanStore(dataActor: dataActor, now: date.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
+        let initialTask = try XCTUnwrap(store.plansLoadTask)
+
+        store.send(.loadMorePlans)
+        XCTAssertTrue(store.state.isPlansLoading)
+        XCTAssertTrue(store.state.selectedDatePlans.isEmpty)
+        XCTAssertFalse(initialTask.isCancelled)
+        await initialTask.value
+
+        XCTAssertEqual(store.state.selectedDatePlans.count, 20)
+        XCTAssertEqual(store.totalPlanCount, 21)
+        XCTAssertTrue(store.canLoadMorePlans)
+        XCTAssertFalse(store.state.isPlansLoading)
     }
 
     func testChangingDateCancelsPendingNextPage() async throws {
@@ -510,13 +540,18 @@ final class PlanStoreTests: XCTestCase {
         store.send(.loadMorePlans)
         let nextTask = try XCTUnwrap(store.plansLoadTask)
         store.send(.selectDate(otherDate))
+        XCTAssertTrue(store.state.isPlansLoading)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
+        XCTAssertTrue(store.state.selectedDatePlans.isEmpty)
+        XCTAssertEqual(store.totalPlanCount, 0)
         await store.plansLoadTask?.value
         await nextTask.value
 
         XCTAssertTrue(nextTask.isCancelled)
         XCTAssertEqual(store.state.selectedDatePlans, [otherPlan])
         XCTAssertEqual(store.totalPlanCount, 1)
-        XCTAssertFalse(store.state.isLoadingMorePlans)
+        XCTAssertFalse(store.state.isPlansLoading)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
         XCTAssertFalse(store.canLoadMorePlans)
     }
 

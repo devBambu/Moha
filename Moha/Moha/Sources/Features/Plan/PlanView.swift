@@ -62,12 +62,12 @@ struct PlanView: View {
 private extension PlanView {
     var planList: some View {
         List {
-            if store.state.isPlansLoading {
+            if store.state.isPlansLoading && store.state.selectedDatePlans.isEmpty {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-            } else if store.state.isPlansLoadFailed || store.state.selectedDatePlans.isEmpty {
+            } else if store.state.selectedDatePlans.isEmpty {
                 Group {
                     if store.state.isPlansLoadFailed {
                         Text("PlanView.plansLoadFailed")
@@ -82,7 +82,7 @@ private extension PlanView {
                     .listRowSeparator(.hidden)
             }
 
-            if !store.state.isPlansLoading {
+            if !store.state.selectedDatePlans.isEmpty {
                 ForEach(store.planSections) { section in
                     Text(section.timePeriod.title)
                         .font(.caption)
@@ -109,7 +109,7 @@ private extension PlanView {
                     }
                 }
 
-                if store.state.isMorePlansLoadFailed {
+                if store.state.isPlansLoadFailed {
                     Button("PlanView.retryMorePlans") {
                         store.send(.loadMorePlans)
                     }
@@ -278,8 +278,9 @@ private extension PlanView {
     }
 
     var progressSummary: some View {
-        let loadFailed = store.state.isPlansLoadFailed
-        let countText = store.state.isPlansLoading || loadFailed
+        let isLoading = store.state.isPlansLoading && store.state.selectedDatePlans.isEmpty
+        let loadFailed = store.state.isPlansLoadFailed && store.state.selectedDatePlans.isEmpty
+        let countText = isLoading || loadFailed
             ? Text(verbatim: "- / -")
             : Text("\(store.completedPlanCount) / \(store.totalPlanCount)")
         let accessibilityValue = loadFailed
@@ -298,7 +299,7 @@ private extension PlanView {
                     .fontWeight(.medium)
             }
 
-            if !store.state.isPlansLoading && !loadFailed {
+            if !isLoading && !loadFailed {
                 ProgressView(
                     value: Double(store.completedPlanCount),
                     total: Double(max(store.totalPlanCount, 1))

@@ -73,9 +73,9 @@ final class PlanStore {
                 refreshPlans()
             }
         case .loadMorePlans:
-            guard !state.isPlansLoading, !state.isLoadingMorePlans, canLoadMorePlans else { return }
-            state.isLoadingMorePlans = true
-            state.isMorePlansLoadFailed = false
+            guard !state.isPlansLoading, canLoadMorePlans else { return }
+            state.isPlansLoading = true
+            state.isPlansLoadFailed = false
             loadPlans(isInitialLoad: false)
         case let .selectDate(date):
             select(date)
@@ -149,8 +149,6 @@ extension PlanStore {
         plansLoadTask?.cancel()
         state.selectedDatePlans = []
         state.selectedDateTotalPlanCount = 0
-        state.isLoadingMorePlans = false
-        state.isMorePlansLoadFailed = false
         state.isPlansLoading = true
         state.isPlansLoadFailed = false
         loadPlans(isInitialLoad: true)
@@ -182,18 +180,12 @@ extension PlanStore {
                     self.state.selectedDatePlans.append(contentsOf: page.plans)
                     self.state.selectedDateTotalPlanCount = page.totalCount
                     self.state.isPlansLoading = false
-                    self.state.isLoadingMorePlans = false
                     return
                 } catch {
                     guard !Task.isCancelled else { return }
                     if attempt == 3 {
-                        if isInitialLoad {
-                            self.state.isPlansLoadFailed = true
-                            self.state.isPlansLoading = false
-                        } else {
-                            self.state.isMorePlansLoadFailed = true
-                            self.state.isLoadingMorePlans = false
-                        }
+                        self.state.isPlansLoadFailed = true
+                        self.state.isPlansLoading = false
                     }
                 }
             }

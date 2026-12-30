@@ -9,8 +9,6 @@ struct PlanState {
     var selectedDateTotalPlanCount = 0
     var isPlansLoading = true
     var isPlansLoadFailed = false
-    var isLoadingMorePlans = false
-    var isMorePlansLoadFailed = false
     var isSaveFailed = false
     var isSavingPlan = false
 }

@@ -137,6 +137,8 @@ extension PlanStore {
     
     private func refreshPlans() {
         plansLoadTask?.cancel()
+        state.selectedDatePlans = []
+        state.isPlansLoading = true
         state.isPlansLoadFailed = false
         let year = state.selectedDate.year
         let month = state.selectedDate.month
@@ -159,11 +161,13 @@ extension PlanStore {
                 guard !Task.isCancelled, let self else { return }
                 do {
                     self.state.selectedDatePlans = try self.modelContext.fetch(descriptor).map { $0.toPlan() }
+                    self.state.isPlansLoading = false
                     return
                 } catch {
                     if attempt == 3 {
                         self.state.selectedDatePlans = []
                         self.state.isPlansLoadFailed = true
+                        self.state.isPlansLoading = false
                     }
                 }
             }

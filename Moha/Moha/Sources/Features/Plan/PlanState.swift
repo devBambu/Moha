@@ -6,6 +6,7 @@ struct PlanState {
     var windowAnchorDate: CalendarDay
     var addPlanTargetDate: CalendarDay?
     var selectedDatePlans: [Plan] = []
+    var isPlansLoading = true
     var isPlansLoadFailed = false
     var isSaveFailed = false
 }

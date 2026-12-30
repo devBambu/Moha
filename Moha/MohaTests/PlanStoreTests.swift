@@ -5,6 +5,31 @@ import XCTest
 
 @MainActor
 final class PlanStoreTests: XCTestCase {
+    func testSelectingDateClearsPreviousPlansWhileLoading() async throws {
+        let context = try PlanTestSupport.makeContext()
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let today = CalendarDay(year: 2026, month: 7, day: 31)
+        let tomorrow = CalendarDay(year: 2026, month: 8, day: 1)
+        context.insert(PlanPayload(plan: Plan(planDate: today, title: "오늘 작업")))
+        context.insert(PlanPayload(plan: Plan(planDate: tomorrow, title: "내일 작업")))
+        try context.save()
+
+        let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
+        XCTAssertTrue(store.state.isPlansLoading)
+        await store.plansLoadTask?.value
+        XCTAssertFalse(store.state.isPlansLoading)
+        XCTAssertEqual(store.state.selectedDatePlans.map(\.title), ["오늘 작업"])
+
+        store.send(.selectDate(tomorrow))
+        XCTAssertTrue(store.state.isPlansLoading)
+        XCTAssertTrue(store.state.selectedDatePlans.isEmpty)
+        XCTAssertEqual(store.totalPlanCount, 0)
+
+        await store.plansLoadTask?.value
+        XCTAssertFalse(store.state.isPlansLoading)
+        XCTAssertEqual(store.state.selectedDatePlans.map(\.title), ["내일 작업"])
+    }
+
     func testChangingDateCancelsPendingPlansLoad() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")

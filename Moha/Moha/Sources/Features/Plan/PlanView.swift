@@ -60,7 +60,12 @@ struct PlanView: View {
 private extension PlanView {
     var planList: some View {
         List {
-            if store.state.isPlansLoadFailed || store.state.selectedDatePlans.isEmpty {
+            if store.state.isPlansLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else if store.state.isPlansLoadFailed || store.state.selectedDatePlans.isEmpty {
                 Group {
                     if store.state.isPlansLoadFailed {
                         Text("PlanView.plansLoadFailed")
@@ -75,29 +80,31 @@ private extension PlanView {
                     .listRowSeparator(.hidden)
             }
 
-            ForEach(store.planSections) { section in
-                Text(section.timePeriod.title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .listRowInsets(EdgeInsets(
-                        top: section.id == store.planSections.first?.id ? 0 : 12,
-                        leading: 16, bottom: 6, trailing: 16
-                    ))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+            if !store.state.isPlansLoading {
+                ForEach(store.planSections) { section in
+                    Text(section.timePeriod.title)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .listRowInsets(EdgeInsets(
+                            top: section.id == store.planSections.first?.id ? 0 : 12,
+                            leading: 16, bottom: 6, trailing: 16
+                        ))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
 
-                ForEach(section.plans) { plan in
-                    PlanTaskCard(
-                        title: plan.title,
-                        startTimeText: plan.startTime.map {
-                            DateTextFormatter.time24Hour(for: $0.date(in: calendar), locale: locale, calendar: calendar)
-                        },
-                        memo: plan.memo,
-                        isHighPriority: plan.priority == .high
-                    )
-                    .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    ForEach(section.plans) { plan in
+                        PlanTaskCard(
+                            title: plan.title,
+                            startTimeText: plan.startTime.map {
+                                DateTextFormatter.time24Hour(for: $0.date(in: calendar), locale: locale, calendar: calendar)
+                            },
+                            memo: plan.memo,
+                            isHighPriority: plan.priority == .high
+                        )
+                        .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
                 }
             }
         }
@@ -253,7 +260,7 @@ private extension PlanView {
 
     var progressSummary: some View {
         let loadFailed = store.state.isPlansLoadFailed
-        let countText = loadFailed
+        let countText = store.state.isPlansLoading || loadFailed
             ? Text(verbatim: "- / -")
             : Text("\(store.completedPlanCount) / \(store.totalPlanCount)")
         let accessibilityValue = loadFailed
@@ -272,7 +279,7 @@ private extension PlanView {
                     .fontWeight(.medium)
             }
 
-            if !loadFailed {
+            if !store.state.isPlansLoading && !loadFailed {
                 ProgressView(
                     value: Double(store.completedPlanCount),
                     total: Double(max(store.totalPlanCount, 1))

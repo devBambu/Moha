@@ -6,27 +6,31 @@
 //
 
 import SwiftUI
-import SwiftData
 
 @main
 struct MohaApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            PlanPayload.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    @State private var store = AppStore()
 
     var body: some Scene {
         WindowGroup {
-            MohaView()
+            ZStack {
+                switch store.state {
+                case .loading:
+                    ProgressView("MohaApp.loading")
+                case let .ready(dataActor):
+                    MohaView(dataActor: dataActor)
+                case .failed:
+                    VStack(spacing: 16) {
+                        Text("MohaApp.dataInitializationFailed")
+                        Button("MohaApp.retry") {
+                            Task { await store.load() }
+                        }
+                    }
+                    .padding()
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .task { await store.load() }
         }
-        .modelContainer(sharedModelContainer)
     }
 }

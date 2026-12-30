@@ -58,6 +58,15 @@ enum DateTextFormatter {
 
 //MARK: PlanTime
 extension DateTextFormatter {
+    static func time24Hour(for date: Date, locale: Locale, calendar: Calendar) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.setLocalizedDateFormatFromTemplate("Hm")
+        return formatter.string(from: date)
+    }
+
     static func time(for date: Date, locale: Locale, calendar: Calendar) -> String {
         date.formatted(
             dateTime(locale: locale, calendar: calendar)

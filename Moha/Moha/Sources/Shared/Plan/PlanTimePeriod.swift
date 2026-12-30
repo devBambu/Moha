@@ -6,6 +6,17 @@ nonisolated enum PlanTimePeriod: String, CaseIterable, Sendable {
     case evening
     case unspecified
 
+    init(startTime: PlanTime) {
+        switch startTime.hour {
+        case ..<12:
+            self = .morning
+        case ..<18:
+            self = .afternoon
+        default:
+            self = .evening
+        }
+    }
+
     var defaultStartTime: PlanTime? {
         switch self {
         case .morning:

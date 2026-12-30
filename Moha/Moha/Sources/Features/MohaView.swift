@@ -6,14 +6,14 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct MohaView: View {
+    let dataActor: PlanDataActor
     @State private var router = MainRouter()
     
     var body: some View {
         TabView(selection: $router.selectedTab) {
-            PlanNavigationStack(router: router.planRouter)
+            PlanNavigationStack(router: router.planRouter, dataActor: dataActor)
                 .tag(TabItem.plan)
                 .tabItem {
                     Label(TabItem.plan.title, systemImage: "house")
@@ -52,6 +52,7 @@ enum TabItem {
 
 //MARK: - MohaView Preview
 #Preview {
-    MohaView()
-        .modelContainer(for: PlanPayload.self, inMemory: true)
+    MohaPreview { dataActor in
+        MohaView(dataActor: dataActor)
+    }
 }

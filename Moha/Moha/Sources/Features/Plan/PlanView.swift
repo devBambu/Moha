@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct PlanView: View {
     @Environment(\.locale) private var locale
@@ -18,15 +17,19 @@ struct PlanView: View {
     @State private var store: PlanStore
     @State private var scrolledDate: CalendarDay? // 날짜 스트립 스크롤의 가운데 날짜
     
-    init(modelContext: ModelContext) {
-        _store = State(initialValue: PlanStore(modelContext: modelContext))
+    init(dataActor: PlanDataActor) {
+        _store = State(initialValue: PlanStore(dataActor: dataActor))
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 0) {
             header
             overviewCard
+                .padding(.top, 16)
             addPlanButton
+                .padding(.top, 8)
+            planList
+                .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
@@ -35,6 +38,8 @@ struct PlanView: View {
         }
         .sheet(isPresented: addPlanSheetIsPresented) {
             addPlanSheet
+                .disabled(store.state.isSavingPlan)
+                .interactiveDismissDisabled(store.state.isSavingPlan)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
@@ -42,6 +47,7 @@ struct PlanView: View {
             }
         }
         .task {
+            store.send(.viewAppeared)
             for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
                 // 날짜가 바뀌면 시스템이 알림 게시 -> NotificationCenter가 알림 전달
                 // View의 task는 메인 액터에서 돔. 화면이 사라지면 알아서 취소됨.
@@ -54,6 +60,78 @@ struct PlanView: View {
 }
 
 private extension PlanView {
+    var planList: some View {
+        List {
+            if store.state.isPlansLoading && store.state.selectedDatePlans.isEmpty {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else if store.state.selectedDatePlans.isEmpty {
+                Group {
+                    if store.state.isPlansLoadFailed {
+                        Text("PlanView.plansLoadFailed")
+                    } else {
+                        Text("PlanView.emptyPlans")
+                    }
+                }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+
+            if !store.state.selectedDatePlans.isEmpty {
+                ForEach(store.planSections) { section in
+                    Text(section.timePeriod.title)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .listRowInsets(EdgeInsets(
+                            top: section.id == store.planSections.first?.id ? 0 : 12,
+                            leading: 16, bottom: 6, trailing: 16
+                        ))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+
+                    ForEach(section.plans) { plan in
+                        PlanTaskCard(
+                            title: plan.title,
+                            startTimeText: plan.startTime.map {
+                                DateTextFormatter.time24Hour(for: $0.date(in: calendar), locale: locale, calendar: calendar)
+                            },
+                            memo: plan.memo,
+                            isHighPriority: plan.priority == .high
+                        )
+                        .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
+                }
+
+                if store.state.isPlansLoadFailed {
+                    Button("PlanView.retryMorePlans") {
+                        store.send(.loadMorePlans)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } else if store.canLoadMorePlans {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .task(id: store.state.selectedDatePlans.count) {
+                            store.send(.loadMorePlans)
+                        }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
+    }
+
     var header: some View {
         VStack(spacing: 0) {
             yearMonthButton
@@ -200,8 +278,9 @@ private extension PlanView {
     }
 
     var progressSummary: some View {
-        let loadFailed = store.state.isPlanCountLoadFailed
-        let countText = loadFailed
+        let isLoading = store.state.isPlansLoading && store.state.selectedDatePlans.isEmpty
+        let loadFailed = store.state.isPlansLoadFailed && store.state.selectedDatePlans.isEmpty
+        let countText = isLoading || loadFailed
             ? Text(verbatim: "- / -")
             : Text("\(store.completedPlanCount) / \(store.totalPlanCount)")
         let accessibilityValue = loadFailed
@@ -220,7 +299,7 @@ private extension PlanView {
                     .fontWeight(.medium)
             }
 
-            if !loadFailed {
+            if !isLoading && !loadFailed {
                 ProgressView(
                     value: Double(store.completedPlanCount),
                     total: Double(max(store.totalPlanCount, 1))
@@ -331,10 +410,21 @@ private extension PlanView {
 
 //MARK: - PlanView Preview
 #Preview {
-    let container = try! ModelContainer(
-        for: PlanPayload.self,
-        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-    )
-    PlanView(modelContext: container.mainContext)
-        .modelContainer(container)
+    MohaPreview { dataActor in
+        PlanView(dataActor: dataActor)
+    }
+}
+
+#Preview("계획 목록") {
+    let today = CalendarDay(.now, calendar: .current)
+    let plans = [
+        Plan(planDate: today, title: "모닝 저널링", timePeriod: .morning,
+             startTime: PlanTime(hour: 9, minute: 0), priority: .high, memo: "오늘의 목표 정리"),
+        Plan(planDate: today, title: "인터뷰 자료 정리", timePeriod: .afternoon,
+             startTime: PlanTime(hour: 14, minute: 30)),
+        Plan(planDate: today, title: "자료 읽기", timePeriod: .evening)
+    ]
+    MohaPreview(plans: plans) { dataActor in
+        PlanView(dataActor: dataActor)
+    }
 }

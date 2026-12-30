@@ -12,14 +12,20 @@ actor PlanDataActor {
         return PlanDataActor(modelContainer: container)
     }
 
-    func fetchPlans(on date: CalendarDay, offset: Int = 0, limit: Int = 20) throws -> PlanPage {
+    func fetchPlanCount(on date: CalendarDay) throws -> Int {
         let year = date.year
         let month = date.month
         let day = date.day
         let descriptor = FetchDescriptor<PlanPayload>(predicate: #Predicate {
             $0.dayYear == year && $0.dayMonth == month && $0.dayDay == day
         })
-        let totalCount = try modelContext.fetchCount(descriptor)
+        return try modelContext.fetchCount(descriptor)
+    }
+
+    func fetchPlans(on date: CalendarDay, offset: Int = 0, limit: Int = 20) throws -> [Plan] {
+        let year = date.year
+        let month = date.month
+        let day = date.day
         var plans: [Plan] = []
         var remainingOffset = offset
         let specifiedPeriods = [PlanTimePeriod.morning.rawValue, PlanTimePeriod.afternoon.rawValue,
@@ -66,11 +72,11 @@ actor PlanDataActor {
                 plans.append(contentsOf: payloads.map { $0.toPlan() })
                 remainingOffset = 0
                 if plans.count == limit {
-                    return PlanPage(plans: plans, totalCount: totalCount)
+                    return plans
                 }
             }
         }
-        return PlanPage(plans: plans, totalCount: totalCount)
+        return plans
     }
 
     func save(_ plan: Plan) throws {

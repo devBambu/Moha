@@ -171,14 +171,16 @@ extension PlanStore {
 
                 guard !Task.isCancelled, let self else { return }
                 do {
-                    let page = try await self.dataActor.fetchPlans(on: date, offset: offset)
+                    let totalCount = try await self.dataActor.fetchPlanCount(on: date)
                     guard !Task.isCancelled else { return }
-                    if !isInitialLoad && page.totalCount != self.state.selectedDateTotalPlanCount {
+                    if !isInitialLoad && totalCount != self.state.selectedDateTotalPlanCount {
                         self.refreshPlans()
                         return
                     }
-                    self.state.selectedDatePlans.append(contentsOf: page.plans)
-                    self.state.selectedDateTotalPlanCount = page.totalCount
+                    let plans = try await self.dataActor.fetchPlans(on: date, offset: offset)
+                    guard !Task.isCancelled else { return }
+                    self.state.selectedDatePlans.append(contentsOf: plans)
+                    self.state.selectedDateTotalPlanCount = totalCount
                     self.state.isPlansLoading = false
                     return
                 } catch {

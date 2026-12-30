@@ -20,7 +20,7 @@ final class PlanDataActorTests: XCTestCase {
         let plans = try await dataActor.fetchPlans(on: date)
         let savedPlans = try ModelContext(dataActor.modelContainer).fetch(FetchDescriptor<PlanPayload>())
 
-        XCTAssertEqual(plans.plans, [plan])
+        XCTAssertEqual(plans, [plan])
         XCTAssertEqual(savedPlans.map { $0.toPlan() }, [plan])
     }
 
@@ -37,8 +37,29 @@ final class PlanDataActorTests: XCTestCase {
         let plans = try await dataActor.fetchPlans(on: date)
         let emptyPlans = try await dataActor.fetchPlans(on: CalendarDay(year: 2026, month: 8, day: 2))
 
-        XCTAssertEqual(plans.plans, [plan])
-        XCTAssertTrue(emptyPlans.plans.isEmpty)
+        XCTAssertEqual(plans, [plan])
+        XCTAssertTrue(emptyPlans.isEmpty)
+    }
+
+    func testFetchingCountReturnsAllPlansOnlyForSelectedDate() async throws {
+        let dataActor = try await PlanDataActor.make(isStoredInMemoryOnly: true)
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        let otherDate = CalendarDay(year: 2026, month: 8, day: 1)
+        let emptyDate = CalendarDay(year: 2026, month: 8, day: 2)
+        for index in 0..<25 {
+            try await dataActor.save(Plan(planDate: date, title: "작업 \(index)"))
+        }
+        try await dataActor.save(Plan(planDate: otherDate, title: "다른 날짜"))
+
+        let count = try await dataActor.fetchPlanCount(on: date)
+        let otherCount = try await dataActor.fetchPlanCount(on: otherDate)
+        let emptyCount = try await dataActor.fetchPlanCount(on: emptyDate)
+        let plans = try await dataActor.fetchPlans(on: date)
+
+        XCTAssertEqual(count, 25)
+        XCTAssertEqual(otherCount, 1)
+        XCTAssertEqual(emptyCount, 0)
+        XCTAssertEqual(plans.count, 20)
     }
 
     func testPagesKeepStableOrderAcrossMatchingTimesAndCreationDates() async throws {
@@ -64,13 +85,11 @@ final class PlanDataActorTests: XCTestCase {
         let third = try await dataActor.fetchPlans(on: date, offset: 40)
         let end = try await dataActor.fetchPlans(on: date, offset: 45)
 
-        XCTAssertEqual(first.plans.count, 20)
-        XCTAssertEqual(second.plans.count, 20)
-        XCTAssertEqual(third.plans.count, 5)
-        XCTAssertTrue(end.plans.isEmpty)
-        XCTAssertEqual(first.totalCount, 45)
-        XCTAssertEqual(second.totalCount, 45)
-        XCTAssertEqual(first.plans + second.plans + third.plans, expected)
+        XCTAssertEqual(first.count, 20)
+        XCTAssertEqual(second.count, 20)
+        XCTAssertEqual(third.count, 5)
+        XCTAssertTrue(end.isEmpty)
+        XCTAssertEqual(first + second + third, expected)
     }
 
     func testPagesFollowTimePeriodsAndPlaceUntimedPlansLast() async throws {
@@ -90,8 +109,7 @@ final class PlanDataActorTests: XCTestCase {
         var loaded: [Plan] = []
         for offset in stride(from: 0, to: expected.count, by: 5) {
             let page = try await dataActor.fetchPlans(on: date, offset: offset, limit: 5)
-            loaded.append(contentsOf: page.plans)
-            XCTAssertEqual(page.totalCount, expected.count)
+            loaded.append(contentsOf: page)
         }
 
         XCTAssertEqual(loaded, expected)
@@ -110,8 +128,9 @@ final class PlanDataActorTests: XCTestCase {
         try context.save()
 
         let page = try await dataActor.fetchPlans(on: date)
+        let count = try await dataActor.fetchPlanCount(on: date)
 
-        XCTAssertEqual(page.plans, [expected])
-        XCTAssertEqual(page.totalCount, 1)
+        XCTAssertEqual(page, [expected])
+        XCTAssertEqual(count, 1)
     }
 }

@@ -439,7 +439,7 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(store.state.isSavingPlan)
         XCTAssertEqual(store.state.addPlanTargetDate, planDate)
         let plansInActor = try await dataActor.fetchPlans(on: planDate)
-        XCTAssertTrue(plansInActor.plans.isEmpty)
+        XCTAssertTrue(plansInActor.isEmpty)
         let savedPlans = try ModelContext(container).fetch(FetchDescriptor<PlanPayload>())
         XCTAssertTrue(savedPlans.isEmpty)
         XCTAssertEqual(store.totalPlanCount, 0)
@@ -460,7 +460,7 @@ final class PlanStoreTests: XCTestCase {
         await store.planSaveTask?.value
 
         let plans = try await dataActor.fetchPlans(on: date)
-        XCTAssertEqual(plans.plans, [plan])
+        XCTAssertEqual(plans, [plan])
         XCTAssertFalse(store.state.isSavingPlan)
         XCTAssertNil(store.state.addPlanTargetDate)
     }
@@ -497,6 +497,43 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.totalPlanCount, 25)
         XCTAssertFalse(store.canLoadMorePlans)
         XCTAssertFalse(store.state.isPlansLoading)
+        XCTAssertFalse(store.state.isPlansLoadFailed)
+    }
+
+    func testLoadingMorePlansRefreshesFromFirstPageWhenCountChanges() async throws {
+        let dataActor = try await PlanDataActor.make(isStoredInMemoryOnly: true)
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        for index in 0..<21 {
+            try await dataActor.save(Plan(planDate: date, title: "작업 \(index)"))
+        }
+        let store = PlanStore(dataActor: dataActor, now: date.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
+        await store.plansLoadTask?.value
+        XCTAssertEqual(store.state.selectedDatePlans.count, 20)
+        XCTAssertEqual(store.totalPlanCount, 21)
+        let addedPlan = Plan(planDate: date, title: "앞에 추가한 작업", timePeriod: .morning)
+        try await dataActor.save(addedPlan)
+
+        store.send(.loadMorePlans)
+        let nextPageTask = try XCTUnwrap(store.plansLoadTask)
+        await nextPageTask.value
+        // 개수 변경을 감지한 작업이 새로 등록한 첫 페이지 조회까지 기다린다.
+        await store.plansLoadTask?.value
+
+        XCTAssertEqual(store.state.selectedDatePlans.first, addedPlan)
+        XCTAssertEqual(store.state.selectedDatePlans.count, 20)
+        XCTAssertEqual(store.totalPlanCount, 22)
+        XCTAssertTrue(store.canLoadMorePlans)
+        XCTAssertFalse(store.state.isPlansLoading)
+
+        store.send(.loadMorePlans)
+        await store.plansLoadTask?.value
+
+        XCTAssertEqual(store.state.selectedDatePlans.count, 22)
+        XCTAssertEqual(Set(store.state.selectedDatePlans.map(\.id)).count, 22)
+        XCTAssertEqual(store.totalPlanCount, 22)
+        XCTAssertFalse(store.canLoadMorePlans)
         XCTAssertFalse(store.state.isPlansLoadFailed)
     }
 

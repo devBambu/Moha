@@ -30,23 +30,16 @@ final class PlanStore {
     }
 
     var totalPlanCount: Int {
-        state.selectedDatePlans.count
+        state.selectedDateTotalPlanCount
+    }
+
+    var canLoadMorePlans: Bool {
+        state.selectedDatePlans.count < state.selectedDateTotalPlanCount
     }
 
     var planSections: [PlanSection] {
         PlanTimePeriod.allCases.compactMap { period in
-            let plans = state.selectedDatePlans.filter { $0.timePeriod == period }.sorted { lhs, rhs in
-                if lhs.startTime != rhs.startTime {
-                    if let lhsTime = lhs.startTime, let rhsTime = rhs.startTime {
-                        return lhsTime < rhsTime
-                    }
-                    return lhs.startTime != nil
-                }
-                if lhs.createdAt != rhs.createdAt {
-                    return lhs.createdAt < rhs.createdAt
-                }
-                return lhs.id.uuidString < rhs.id.uuidString
-            }
+            let plans = state.selectedDatePlans.filter { $0.timePeriod == period }
             return plans.isEmpty ? nil : PlanSection(timePeriod: period, plans: plans)
         }
     }
@@ -79,6 +72,11 @@ final class PlanStore {
             if plansLoadTask == nil {
                 refreshPlans()
             }
+        case .loadMorePlans:
+            guard !state.isPlansLoading, !state.isLoadingMorePlans, canLoadMorePlans else { return }
+            state.isLoadingMorePlans = true
+            state.isMorePlansLoadFailed = false
+            loadPlans(isInitialLoad: false)
         case let .selectDate(date):
             select(date)
         case .selectToday:
@@ -150,9 +148,17 @@ extension PlanStore {
     private func refreshPlans() {
         plansLoadTask?.cancel()
         state.selectedDatePlans = []
+        state.selectedDateTotalPlanCount = 0
+        state.isLoadingMorePlans = false
+        state.isMorePlansLoadFailed = false
         state.isPlansLoading = true
         state.isPlansLoadFailed = false
+        loadPlans(isInitialLoad: true)
+    }
+
+    private func loadPlans(isInitialLoad: Bool) {
         let date = state.selectedDate
+        let offset = state.selectedDatePlans.count
 
         // 최초 조회를 포함해 최대 3번 시도하며, 대기 중 날짜가 바뀌면 이전 작업을 취소한다.
         plansLoadTask = Task { [weak self] in
@@ -167,17 +173,27 @@ extension PlanStore {
 
                 guard !Task.isCancelled, let self else { return }
                 do {
-                    let plans = try await self.dataActor.fetchPlans(on: date)
+                    let page = try await self.dataActor.fetchPlans(on: date, offset: offset)
                     guard !Task.isCancelled else { return }
-                    self.state.selectedDatePlans = plans
+                    if !isInitialLoad && page.totalCount != self.state.selectedDateTotalPlanCount {
+                        self.refreshPlans()
+                        return
+                    }
+                    self.state.selectedDatePlans.append(contentsOf: page.plans)
+                    self.state.selectedDateTotalPlanCount = page.totalCount
                     self.state.isPlansLoading = false
+                    self.state.isLoadingMorePlans = false
                     return
                 } catch {
                     guard !Task.isCancelled else { return }
                     if attempt == 3 {
-                        self.state.selectedDatePlans = []
-                        self.state.isPlansLoadFailed = true
-                        self.state.isPlansLoading = false
+                        if isInitialLoad {
+                            self.state.isPlansLoadFailed = true
+                            self.state.isPlansLoading = false
+                        } else {
+                            self.state.isMorePlansLoadFailed = true
+                            self.state.isLoadingMorePlans = false
+                        }
                     }
                 }
             }

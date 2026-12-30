@@ -577,6 +577,22 @@
         }
       }
     },
+    "PlanView.retryMorePlans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load more plans. Try again"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계획을 더 불러오지 못했어요. 다시 시도"
+          }
+        }
+      }
+    },
     "PlanView.today" : {
       "localizations" : {
         "en" : {

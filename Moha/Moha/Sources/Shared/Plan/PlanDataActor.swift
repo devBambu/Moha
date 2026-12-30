@@ -12,14 +12,65 @@ actor PlanDataActor {
         return PlanDataActor(modelContainer: container)
     }
 
-    func fetchPlans(on date: CalendarDay) throws -> [Plan] {
+    func fetchPlans(on date: CalendarDay, offset: Int = 0, limit: Int = 20) throws -> PlanPage {
         let year = date.year
         let month = date.month
         let day = date.day
         let descriptor = FetchDescriptor<PlanPayload>(predicate: #Predicate {
             $0.dayYear == year && $0.dayMonth == month && $0.dayDay == day
         })
-        return try modelContext.fetch(descriptor).map { $0.toPlan() }
+        let totalCount = try modelContext.fetchCount(descriptor)
+        var plans: [Plan] = []
+        var remainingOffset = offset
+        let specifiedPeriods = [PlanTimePeriod.morning.rawValue, PlanTimePeriod.afternoon.rawValue,
+                                PlanTimePeriod.evening.rawValue]
+
+        // 저장된 문자열 순서와 nil 정렬이 화면의 순서와 달라, 시간대와 시각 유무별로 나눠 조회한다.
+        for period in PlanTimePeriod.allCases {
+            let rawValue = period.rawValue
+            let isUnspecified = period == .unspecified
+            for hasTime in [true, false] {
+                try Task.checkCancellation()
+                let predicate: Predicate<PlanPayload>
+                if hasTime {
+                    predicate = #Predicate {
+                        $0.dayYear == year && $0.dayMonth == month && $0.dayDay == day
+                        && (isUnspecified ? !specifiedPeriods.contains($0.timePeriodRawValue)
+                            : $0.timePeriodRawValue == rawValue)
+                        && $0.startHour != nil && $0.startMinute != nil
+                    }
+                } else {
+                    predicate = #Predicate {
+                        $0.dayYear == year && $0.dayMonth == month && $0.dayDay == day
+                        && (isUnspecified ? !specifiedPeriods.contains($0.timePeriodRawValue)
+                            : $0.timePeriodRawValue == rawValue)
+                        && ($0.startHour == nil || $0.startMinute == nil)
+                    }
+                }
+                var pageDescriptor = FetchDescriptor<PlanPayload>(
+                    predicate: predicate,
+                    sortBy: hasTime
+                        ? [SortDescriptor(\PlanPayload.startHour), SortDescriptor(\PlanPayload.startMinute),
+                           SortDescriptor(\PlanPayload.createdAt), SortDescriptor(\PlanPayload.id)]
+                        : [SortDescriptor(\PlanPayload.createdAt), SortDescriptor(\PlanPayload.id)]
+                )
+                let count = try modelContext.fetchCount(pageDescriptor)
+                if remainingOffset >= count {
+                    remainingOffset -= count
+                    continue
+                }
+                pageDescriptor.fetchOffset = remainingOffset
+                pageDescriptor.fetchLimit = limit - plans.count
+                let payloads = try modelContext.fetch(pageDescriptor)
+                try Task.checkCancellation()
+                plans.append(contentsOf: payloads.map { $0.toPlan() })
+                remainingOffset = 0
+                if plans.count == limit {
+                    return PlanPage(plans: plans, totalCount: totalCount)
+                }
+            }
+        }
+        return PlanPage(plans: plans, totalCount: totalCount)
     }
 
     func save(_ plan: Plan) throws {

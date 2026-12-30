@@ -108,6 +108,23 @@ private extension PlanView {
                         .listRowSeparator(.hidden)
                     }
                 }
+
+                if store.state.isMorePlansLoadFailed {
+                    Button("PlanView.retryMorePlans") {
+                        store.send(.loadMorePlans)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } else if store.canLoadMorePlans {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .task(id: store.state.selectedDatePlans.count) {
+                            store.send(.loadMorePlans)
+                        }
+                }
             }
         }
         .listStyle(.plain)

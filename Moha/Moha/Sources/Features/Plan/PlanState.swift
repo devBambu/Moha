@@ -9,4 +9,5 @@ struct PlanState {
     var isPlansLoading = true
     var isPlansLoadFailed = false
     var isSaveFailed = false
+    var isSavingPlan = false
 }

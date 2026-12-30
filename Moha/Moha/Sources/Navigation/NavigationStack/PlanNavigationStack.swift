@@ -6,16 +6,14 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct PlanNavigationStack: View {
-    @Environment(\.modelContext) private var modelContext
-
     @Bindable var router: PlanRouter
+    let dataActor: PlanDataActor
     
     var body: some View {
         NavigationStack(path: $router.path) {
-            PlanView(modelContext: modelContext)
+            PlanView(dataActor: dataActor)
                 .navigationDestination(for: PlanRoute.self) { route in
                     destinationView(for: route)
                 }

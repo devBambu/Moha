@@ -1,6 +1,7 @@
 import Foundation
 
 enum PlanAction {
+    case viewAppeared
     case selectDate(CalendarDay)
     case selectToday
     case addPlanButtonTapped

@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct PlanView: View {
     @Environment(\.locale) private var locale
@@ -18,8 +17,8 @@ struct PlanView: View {
     @State private var store: PlanStore
     @State private var scrolledDate: CalendarDay? // 날짜 스트립 스크롤의 가운데 날짜
     
-    init(modelContext: ModelContext) {
-        _store = State(initialValue: PlanStore(modelContext: modelContext))
+    init(dataActor: PlanDataActor) {
+        _store = State(initialValue: PlanStore(dataActor: dataActor))
     }
 
     var body: some View {
@@ -39,6 +38,8 @@ struct PlanView: View {
         }
         .sheet(isPresented: addPlanSheetIsPresented) {
             addPlanSheet
+                .disabled(store.state.isSavingPlan)
+                .interactiveDismissDisabled(store.state.isSavingPlan)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
@@ -46,6 +47,7 @@ struct PlanView: View {
             }
         }
         .task {
+            store.send(.viewAppeared)
             for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
                 // 날짜가 바뀌면 시스템이 알림 게시 -> NotificationCenter가 알림 전달
                 // View의 task는 메인 액터에서 돔. 화면이 사라지면 알아서 취소됨.
@@ -390,33 +392,21 @@ private extension PlanView {
 
 //MARK: - PlanView Preview
 #Preview {
-    let container = try! ModelContainer(
-        for: PlanPayload.self,
-        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-    )
-    PlanView(modelContext: container.mainContext)
-        .modelContainer(container)
+    MohaPreview { dataActor in
+        PlanView(dataActor: dataActor)
+    }
 }
 
 #Preview("계획 목록") {
-    let container: ModelContainer = {
-        let container = try! ModelContainer(
-            for: PlanPayload.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
-        let today = CalendarDay(.now, calendar: .current)
-        let plans = [
-            Plan(planDate: today, title: "모닝 저널링", timePeriod: .morning,
-                 startTime: PlanTime(hour: 9, minute: 0), priority: .high, memo: "오늘의 목표 정리"),
-            Plan(planDate: today, title: "인터뷰 자료 정리", timePeriod: .afternoon,
-                 startTime: PlanTime(hour: 14, minute: 30)),
-            Plan(planDate: today, title: "자료 읽기", timePeriod: .evening)
-        ]
-        for plan in plans {
-            container.mainContext.insert(PlanPayload(plan: plan))
-        }
-        return container
-    }()
-    return PlanView(modelContext: container.mainContext)
-        .modelContainer(container)
+    let today = CalendarDay(.now, calendar: .current)
+    let plans = [
+        Plan(planDate: today, title: "모닝 저널링", timePeriod: .morning,
+             startTime: PlanTime(hour: 9, minute: 0), priority: .high, memo: "오늘의 목표 정리"),
+        Plan(planDate: today, title: "인터뷰 자료 정리", timePeriod: .afternoon,
+             startTime: PlanTime(hour: 14, minute: 30)),
+        Plan(planDate: today, title: "자료 읽기", timePeriod: .evening)
+    ]
+    MohaPreview(plans: plans) { dataActor in
+        PlanView(dataActor: dataActor)
+    }
 }

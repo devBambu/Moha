@@ -5,6 +5,34 @@ import XCTest
 
 @MainActor
 final class PlanStoreTests: XCTestCase {
+    func testInitializationDoesNotStartPlansLoad() async throws {
+        let dataActor = try await PlanDataActor.make(isStoredInMemoryOnly: true)
+        let store = PlanStore(dataActor: dataActor)
+
+        XCTAssertNil(store.plansLoadTask)
+        XCTAssertTrue(store.state.selectedDatePlans.isEmpty)
+    }
+
+    func testViewAppearedStartsPlansLoadOnlyOnce() async throws {
+        let dataActor = try await PlanDataActor.make(isStoredInMemoryOnly: true)
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        let plan = Plan(planDate: date, title: "작업")
+        try await dataActor.save(plan)
+        let store = PlanStore(dataActor: dataActor, now: date.startDate(in: calendar), calendar: calendar)
+
+        store.send(.viewAppeared)
+        let firstTask = try XCTUnwrap(store.plansLoadTask)
+        store.send(.viewAppeared)
+        XCTAssertFalse(firstTask.isCancelled)
+        await firstTask.value
+        XCTAssertEqual(store.state.selectedDatePlans, [plan])
+
+        store.send(.viewAppeared)
+        XCTAssertFalse(store.state.isPlansLoading)
+        XCTAssertEqual(store.state.selectedDatePlans, [plan])
+    }
+
     func testSelectingDateClearsPreviousPlansWhileLoading() async throws {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
@@ -14,7 +42,8 @@ final class PlanStoreTests: XCTestCase {
         context.insert(PlanPayload(plan: Plan(planDate: tomorrow, title: "내일 작업")))
         try context.save()
 
-        let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: today.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         XCTAssertTrue(store.state.isPlansLoading)
         await store.plansLoadTask?.value
         XCTAssertFalse(store.state.isPlansLoading)
@@ -37,7 +66,8 @@ final class PlanStoreTests: XCTestCase {
         let otherDate = CalendarDay(year: 2026, month: 8, day: 1)
         context.insert(PlanPayload(plan: Plan(planDate: otherDate, title: "작업")))
         try context.save()
-        let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: today.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         let previousTask = try XCTUnwrap(store.plansLoadTask)
 
         store.send(.selectDate(otherDate))
@@ -50,11 +80,12 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(store.state.isPlansLoadFailed)
     }
 
-    func testInitialStateSelectsTodayInProvidedTimeZone() throws {
+    func testInitialStateSelectsTodayInProvidedTimeZone() async throws {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let utcCalendar = DateTestSupport.calendar(in: "UTC")
         let now = DateTestSupport.date(year: 2026, month: 7, day: 30, hour: 15, calendar: utcCalendar)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: now, calendar: calendar)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: now, calendar: calendar)
+        store.send(.viewAppeared)
         let expected = CalendarDay(year: 2026, month: 7, day: 31)
 
         XCTAssertEqual(store.state.selectedDate, expected)
@@ -64,10 +95,11 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertTrue(store.visibleDates.contains(expected))
     }
 
-    func testSelectingDateWithinWindowPreservesWindowAnchor() throws {
+    func testSelectingDateWithinWindowPreservesWindowAnchor() async throws {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = DateTestSupport.date(year: 2026, month: 7, day: 31, calendar: calendar)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: today, calendar: calendar)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: today, calendar: calendar)
+        store.send(.viewAppeared)
 
         store.send(.selectDate(CalendarDay(year: 2026, month: 7, day: 27)))
 
@@ -75,11 +107,12 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.state.windowAnchorDate, CalendarDay(year: 2026, month: 7, day: 31))
     }
 
-    func testSelectingDateOutsideWindowRecentersOnItsWeek() throws {
+    func testSelectingDateOutsideWindowRecentersOnItsWeek() async throws {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = DateTestSupport.date(year: 2026, month: 7, day: 31, calendar: calendar)
         let selectedDate = CalendarDay(year: 2026, month: 8, day: 31)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: today, calendar: calendar)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: today, calendar: calendar)
+        store.send(.viewAppeared)
 
         store.send(.selectDate(selectedDate))
 
@@ -89,10 +122,11 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertTrue(store.visibleDates.contains(selectedDate))
     }
 
-    func testSelectTodaySelectsTodayAndKeepsWindowWhenTodayIsVisible() throws {
+    func testSelectTodaySelectsTodayAndKeepsWindowWhenTodayIsVisible() async throws {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = DateTestSupport.date(year: 2026, month: 7, day: 31, calendar: calendar)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: today, calendar: calendar)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: today, calendar: calendar)
+        store.send(.viewAppeared)
         store.send(.selectDate(CalendarDay(year: 2026, month: 7, day: 27)))
 
         store.send(.selectToday)
@@ -101,10 +135,11 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(store.state.windowAnchorDate, CalendarDay(year: 2026, month: 7, day: 31))
     }
 
-    func testSelectTodayRecentersWindowWhenTodayIsOutsideVisibleRange() throws {
+    func testSelectTodayRecentersWindowWhenTodayIsOutsideVisibleRange() async throws {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = DateTestSupport.date(year: 2026, month: 7, day: 31, calendar: calendar)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: today, calendar: calendar)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: today, calendar: calendar)
+        store.send(.viewAppeared)
         store.send(.selectDate(CalendarDay(year: 2026, month: 8, day: 31)))
 
         store.send(.selectToday)
@@ -114,11 +149,12 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertTrue(store.visibleDates.contains(store.state.today))
     }
 
-    func testAppBecameActiveUpdatesTodayAndKeepsSelectionAndWindow() throws {
+    func testAppBecameActiveUpdatesTodayAndKeepsSelectionAndWindow() async throws {
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let today = DateTestSupport.date(year: 2026, month: 7, day: 31, calendar: calendar)
         let nextDay = DateTestSupport.date(year: 2026, month: 8, day: 1, hour: 10, calendar: calendar)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: today, calendar: calendar)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: today, calendar: calendar)
+        store.send(.viewAppeared)
         store.send(.selectDate(CalendarDay(year: 2026, month: 7, day: 27)))
 
         store.send(.appBecameActive(now: nextDay, calendar: calendar))
@@ -129,11 +165,12 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertFalse(store.isSelectedDateToday)
     }
 
-    func testAppBecameActiveUsesUpdatedTimeZoneForTodayAndDateWindow() throws {
+    func testAppBecameActiveUsesUpdatedTimeZoneForTodayAndDateWindow() async throws {
         let initialCalendar = DateTestSupport.calendar(in: "UTC")
         let currentCalendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let now = DateTestSupport.date(year: 2026, month: 11, day: 16, hour: 16, calendar: initialCalendar)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: now, calendar: initialCalendar)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: now, calendar: initialCalendar)
+        store.send(.viewAppeared)
 
         store.send(.appBecameActive(now: now, calendar: currentCalendar))
 
@@ -142,13 +179,14 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertTrue(store.visibleDates.contains(store.state.today))
     }
 
-    func testTimeZoneChangeKeepsSelectedDayVisibleAndSelected() throws {
+    func testTimeZoneChangeKeepsSelectedDayVisibleAndSelected() async throws {
         let seoul = DateTestSupport.calendar(in: "Asia/Seoul")
         let losAngeles = DateTestSupport.calendar(in: "America/Los_Angeles")
         let seoulNow = DateTestSupport.date(year: 2026, month: 11, day: 18, hour: 9, calendar: seoul)
         let losAngelesNow = DateTestSupport.date(year: 2026, month: 11, day: 18, hour: 10, calendar: losAngeles)
         let november18 = CalendarDay(year: 2026, month: 11, day: 18)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: seoulNow, calendar: seoul)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: seoulNow, calendar: seoul)
+        store.send(.viewAppeared)
 
         store.send(.appBecameActive(now: losAngelesNow, calendar: losAngeles))
 
@@ -158,12 +196,13 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertTrue(store.isSelectedDateToday)
     }
 
-    func testTimeZoneChangeKeepsSelectedDayEvenWhenTodayDiffers() throws {
+    func testTimeZoneChangeKeepsSelectedDayEvenWhenTodayDiffers() async throws {
         let seoul = DateTestSupport.calendar(in: "Asia/Seoul")
         let losAngeles = DateTestSupport.calendar(in: "America/Los_Angeles")
         // 서울 18일 08:00은 LA 기준 17일 15:00
         let now = DateTestSupport.date(year: 2026, month: 11, day: 18, hour: 8, calendar: seoul)
-        let store = PlanStore(modelContext: try PlanTestSupport.makeContext(), now: now, calendar: seoul)
+        let store = PlanStore(dataActor: try await PlanDataActor.make(isStoredInMemoryOnly: true), now: now, calendar: seoul)
+        store.send(.viewAppeared)
 
         store.send(.appBecameActive(now: now, calendar: losAngeles))
 
@@ -185,7 +224,8 @@ final class PlanStoreTests: XCTestCase {
         }
         try context.save()
 
-        let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: today.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         await store.plansLoadTask?.value
 
         XCTAssertEqual(store.totalPlanCount, 2)
@@ -208,7 +248,8 @@ final class PlanStoreTests: XCTestCase {
         context.insert(PlanPayload(plan: Plan(planDate: CalendarDay(year: 2026, month: 8, day: 1), title: "다른 날짜")))
         try context.save()
 
-        let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: date.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         await store.plansLoadTask?.value
 
         XCTAssertEqual(store.state.selectedDatePlans, [plan])
@@ -223,7 +264,8 @@ final class PlanStoreTests: XCTestCase {
             context.insert(PlanPayload(plan: Plan(planDate: date, title: period.rawValue, timePeriod: period)))
         }
         try context.save()
-        let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: date.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         await store.plansLoadTask?.value
 
         XCTAssertEqual(store.planSections.map(\.timePeriod), [.morning, .afternoon, .evening, .unspecified])
@@ -260,7 +302,8 @@ final class PlanStoreTests: XCTestCase {
             context.insert(PlanPayload(plan: plan))
         }
         try context.save()
-        let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: date.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         await store.plansLoadTask?.value
 
         XCTAssertEqual(store.planSections.first?.plans, [earlier, first, second, later, untimed])
@@ -273,7 +316,8 @@ final class PlanStoreTests: XCTestCase {
         let otherDate = CalendarDay(year: 2026, month: 8, day: 31)
         context.insert(PlanPayload(plan: Plan(planDate: today, title: "오늘 작업")))
         try context.save()
-        let store = PlanStore(modelContext: context, now: today.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: today.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         await store.plansLoadTask?.value
         XCTAssertEqual(store.totalPlanCount, 1)
 
@@ -295,7 +339,8 @@ final class PlanStoreTests: XCTestCase {
 
         for timeZone in ["Asia/Seoul", "UTC"] {
             let calendar = DateTestSupport.calendar(in: timeZone)
-            let store = PlanStore(modelContext: context, now: date.startDate(in: calendar), calendar: calendar)
+            let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: date.startDate(in: calendar), calendar: calendar)
+            store.send(.viewAppeared)
             await store.plansLoadTask?.value
             XCTAssertEqual(store.totalPlanCount, 1)
         }
@@ -306,15 +351,18 @@ final class PlanStoreTests: XCTestCase {
         let context = try PlanTestSupport.makeContext()
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let planDate = CalendarDay(year: 2026, month: 7, day: 31)
-        let store = PlanStore(modelContext: context, now: planDate.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: await PlanTestSupport.makeDataActor(container: context.container), now: planDate.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         let plan = Plan(planDate: planDate, title: "작업", timePeriod: .morning, startTime: PlanTime(hour: 8, minute: 30))
         store.send(.addPlanButtonTapped)
 
-        store.send(.addPlan(plan))
         let refresh = expectPlansRefresh(in: store)
+        store.send(.addPlan(plan))
+        await store.planSaveTask?.value
         await fulfillment(of: [refresh], timeout: 2)
         await store.plansLoadTask?.value
 
+        XCTAssertFalse(store.state.isSavingPlan)
         let saved = try XCTUnwrap(ModelContext(context.container).fetch(FetchDescriptor<PlanPayload>()).first)
         XCTAssertEqual(saved.toPlan(), plan)
         XCTAssertNil(store.state.addPlanTargetDate)
@@ -328,17 +376,21 @@ final class PlanStoreTests: XCTestCase {
         let date = CalendarDay(year: 2026, month: 7, day: 31)
         let otherDate = CalendarDay(year: 2026, month: 8, day: 1)
         let now = date.startDate(in: calendar)
-        let firstStore = PlanStore(modelContext: context, now: now, calendar: calendar)
+        let dataActor = await PlanTestSupport.makeDataActor(container: context.container)
+        let firstStore = PlanStore(dataActor: dataActor, now: now, calendar: calendar)
+        firstStore.send(.viewAppeared)
         let secondStore = PlanStore(
-            modelContext: ModelContext(context.container),
+            dataActor: dataActor,
             now: now,
             calendar: calendar
         )
+        secondStore.send(.viewAppeared)
         let thirdStore = PlanStore(
-            modelContext: ModelContext(context.container),
+            dataActor: dataActor,
             now: otherDate.startDate(in: calendar),
             calendar: calendar
         )
+        thirdStore.send(.viewAppeared)
         await firstStore.plansLoadTask?.value
         await secondStore.plansLoadTask?.value
         await thirdStore.plansLoadTask?.value
@@ -350,6 +402,7 @@ final class PlanStoreTests: XCTestCase {
         firstStore.send(.addPlanButtonTapped)
         firstStore.send(.addPlan(Plan(planDate: date, title: "작업")))
 
+        await firstStore.planSaveTask?.value
         await fulfillment(of: [refresh], timeout: 2)
         await secondStore.plansLoadTask?.value
         XCTAssertEqual(secondStore.state.selectedDate, date)
@@ -371,21 +424,45 @@ final class PlanStoreTests: XCTestCase {
         }
         let configuration = ModelConfiguration(url: url, allowsSave: false, cloudKitDatabase: .none)
         let container = try ModelContainer(for: PlanPayload.self, configurations: configuration)
-        let context = ModelContext(container)
+        let dataActor = await PlanTestSupport.makeDataActor(container: container)
         let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
         let planDate = CalendarDay(year: 2026, month: 7, day: 31)
-        let store = PlanStore(modelContext: context, now: planDate.startDate(in: calendar), calendar: calendar)
+        let store = PlanStore(dataActor: dataActor, now: planDate.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
         await store.plansLoadTask?.value
         store.send(.addPlanButtonTapped)
 
         store.send(.addPlan(Plan(planDate: planDate, title: "작업")))
+        await store.planSaveTask?.value
 
         XCTAssertTrue(store.state.isSaveFailed)
+        XCTAssertFalse(store.state.isSavingPlan)
         XCTAssertEqual(store.state.addPlanTargetDate, planDate)
-        XCTAssertFalse(context.hasChanges)
+        let plansInActor = try await dataActor.fetchPlans(on: planDate)
+        XCTAssertTrue(plansInActor.isEmpty)
         let savedPlans = try ModelContext(container).fetch(FetchDescriptor<PlanPayload>())
         XCTAssertTrue(savedPlans.isEmpty)
         XCTAssertEqual(store.totalPlanCount, 0)
+    }
+
+    func testSavingIgnoresDuplicateSubmissionWhilePending() async throws {
+        let dataActor = try await PlanDataActor.make(isStoredInMemoryOnly: true)
+        let calendar = DateTestSupport.calendar(in: "Asia/Seoul")
+        let date = CalendarDay(year: 2026, month: 7, day: 31)
+        let store = PlanStore(dataActor: dataActor, now: date.startDate(in: calendar), calendar: calendar)
+        store.send(.viewAppeared)
+        let plan = Plan(planDate: date, title: "작업")
+        store.send(.addPlanButtonTapped)
+
+        store.send(.addPlan(plan))
+        XCTAssertTrue(store.state.isSavingPlan)
+        store.send(.addPlan(plan))
+        await store.planSaveTask?.value
+
+        let plans = try await dataActor.fetchPlans(on: date)
+        XCTAssertEqual(plans, [plan])
+        XCTAssertFalse(store.state.isSavingPlan)
+        XCTAssertNil(store.state.addPlanTargetDate)
     }
 
     private func expectPlansRefresh(in store: PlanStore) -> XCTestExpectation {
